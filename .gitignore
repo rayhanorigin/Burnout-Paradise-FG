@@ -1,0 +1,45 @@
+# Keys and signing credentials
+*-signing-key.json
+*.keystore
+*.p12
+*.jks
+prod.keys
+title.keys
+
+# Nintendo dumps and game assets
+*.nsp
+*.xci
+*.nsz
+*.xcz
+*.nca
+.gamedump/
+RomFS/
+
+# Base APK (supplied by the workflow from a release asset or URL) and built APKs
+/burnout/
+*.apk
+*.aab
+
+# Native libraries and generated shader binaries
+*.so
+*.spv
+*.dmsv
+
+# Build outputs and local toolchains
+/launcher/tools/
+/launcher/build/
+/launcher/extra_libs/
+/nx2android/tools/
+/nx2android/work/
+/nx2android/build/
+/nx2android/dist/
+/nx2android/nxnative/dm/android/out/
+/out/
+/build/
+/work/
+/dist/
+/tools/
+.venv/
+__pycache__/
+*.py[cod]
+*.log

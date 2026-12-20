@@ -1,0 +1,2483 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Burnout Paradise Remastered — Android Launcher</title>
+    <script src="tailwind.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background-color: #080b12;
+            background-image:
+                radial-gradient(ellipse 75% 45% at 22% 0%, rgba(0, 119, 255, 0.16), transparent 65%),
+                radial-gradient(ellipse 75% 45% at 78% 100%, rgba(0, 194, 255, 0.15), transparent 65%);
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        /* Реалистичный горизонтальный корпус смартфона (20:9) */
+        .device-frame {
+            position: relative;
+            aspect-ratio: 20 / 9;
+            width: 100%;
+            border-radius: 26px;
+            padding: 7px;
+            background: linear-gradient(145deg, #3c424d 0%, #171b22 38%, #0d1015 70%, #313742 100%);
+            box-shadow:
+                0 28px 70px -14px rgba(0, 0, 0, 0.88),
+                0 10px 26px -6px rgba(0, 0, 0, 0.65),
+                inset 0 1px 1px rgba(255, 255, 255, 0.28),
+                inset 0 -1px 1px rgba(255, 255, 255, 0.1);
+        }
+
+        .device-screen {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            background: #0c0e13;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* =====================================================================
+           СТИЛИСТИКА BURNOUT™ PARADISE REMASTERED (CRITERION / PARADISE CITY)
+           ===================================================================== */
+        .bp-glass-panel {
+            background: linear-gradient(165deg, rgba(16, 18, 24, 0.80) 0%, rgba(10, 12, 17, 0.86) 100%);
+            backdrop-filter: blur(26px) saturate(160%);
+            -webkit-backdrop-filter: blur(26px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-top: 1px solid rgba(255, 255, 255, 0.38);
+            border-radius: 8px;
+            box-shadow:
+                0 20px 48px rgba(0, 0, 0, 0.58),
+                inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+
+        .bp-glass-row {
+            background: rgba(255, 255, 255, 0.055);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-top-color: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .bp-glass-row:hover {
+            background: rgba(255, 255, 255, 0.085);
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+
+        /* Кнопка запуска — фирменный синий цвет Burnout Paradise Remastered */
+        .bp-btn-play {
+            position: relative;
+            background: linear-gradient(135deg, rgba(0, 128, 255, 0.96) 0%, rgba(0, 82, 204, 0.96) 100%);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(128, 206, 255, 0.62);
+            border-top: 1px solid rgba(204, 238, 255, 0.90);
+            border-radius: 5px;
+            box-shadow:
+                0 8px 24px rgba(0, 119, 255, 0.44),
+                inset 0 1px 0 rgba(255, 255, 255, 0.38);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.2s ease;
+            will-change: transform;
+        }
+
+        .bp-btn-play:hover {
+            transform: translateY(-1.5px);
+            filter: brightness(1.09);
+            box-shadow:
+                0 12px 28px rgba(0, 136, 255, 0.58),
+                inset 0 1px 0 rgba(255, 255, 255, 0.52);
+        }
+
+        .bp-btn-play:active,
+        .bp-btn-play.is-touching {
+            transform: scale(0.935) translateY(1px);
+            filter: brightness(1.16);
+            box-shadow:
+                0 4px 14px rgba(0, 119, 255, 0.72),
+                0 0 22px rgba(56, 189, 248, 0.55),
+                inset 0 1px 0 rgba(255, 255, 255, 0.65);
+            transition-duration: 0.08s;
+        }
+
+        .bp-btn-glass {
+            position: relative;
+            background: rgba(14, 19, 29, 0.56);
+            backdrop-filter: blur(18px) saturate(155%);
+            -webkit-backdrop-filter: blur(18px) saturate(155%);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            border-top: 1px solid rgba(255, 255, 255, 0.42);
+            border-radius: 5px;
+            box-shadow:
+                0 8px 22px rgba(0, 0, 0, 0.42),
+                inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            will-change: transform;
+        }
+
+        .bp-btn-glass:hover {
+            transform: translateY(-1.5px);
+            background: rgba(20, 29, 44, 0.74);
+            border-color: rgba(56, 189, 248, 0.68);
+        }
+
+        .bp-btn-glass:active,
+        .bp-btn-glass.is-touching {
+            transform: scale(0.945) translateY(1px);
+            background: rgba(28, 42, 64, 0.86);
+            border-color: rgba(125, 211, 252, 0.92);
+            box-shadow:
+                0 4px 12px rgba(0, 0, 0, 0.5),
+                0 0 16px rgba(0, 140, 255, 0.38),
+                inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            transition-duration: 0.08s;
+        }
+
+        .bp-telemetry-pill {
+            background: rgba(14, 18, 25, 0.52);
+            backdrop-filter: blur(16px) saturate(150%);
+            -webkit-backdrop-filter: blur(16px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            border-top: 1px solid rgba(255, 255, 255, 0.34);
+            border-radius: 5px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+        }
+
+        .bp-telemetry-pill:active,
+        .bp-telemetry-pill.is-touching {
+            transform: scale(0.95);
+            border-color: rgba(125, 211, 252, 0.6);
+        }
+
+        /* Плавные анимации переходов экранов и оверлеев под тач-интерфейс */
+        @keyframes bpScreenFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.985) translateY(6px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @keyframes bpPanelPopIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @keyframes bpScreenExitOut {
+            from {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: scale(0.985) translateY(-5px);
+            }
+        }
+
+        .bp-screen-enter {
+            animation: bpScreenFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .bp-panel-enter {
+            animation: bpPanelPopIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .bp-screen-exit {
+            animation: bpScreenExitOut 0.14s cubic-bezier(0.4, 0, 1, 1) both;
+            pointer-events: none;
+        }
+
+        .bp-panel-enter {
+            animation: bpPanelPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .bp-tap-target {
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .bp-tap-target:active,
+        .bp-tap-target.is-touching {
+            transform: scale(0.93);
+            transition-duration: 0.07s;
+        }
+
+        /* Единая холодная синяя световая полоса Burnout Paradise Remastered */
+        @keyframes burnoutBlueGlow {
+            0%, 100% {
+                box-shadow: 0 0 14px rgba(0, 140, 255, 0.55);
+                opacity: 0.92;
+            }
+            50% {
+                box-shadow: 0 0 22px rgba(56, 189, 248, 0.85);
+                opacity: 1;
+            }
+        }
+
+        .burnout-lightbar {
+            height: 2.5px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, #0066ff 0%, #00a8ff 55%, #bae6fd 100%);
+            animation: burnoutBlueGlow 2.8s ease-in-out infinite;
+        }
+
+        .bp-title-shadow {
+            text-shadow:
+                0 2px 14px rgba(0, 0, 0, 0.85),
+                0 1px 3px rgba(0, 0, 0, 0.95);
+        }
+
+        /* Чёткий ползунок в стиле приборной шкалы */
+        input[type="range"].bp-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 5px;
+            border-radius: 3px;
+            background: rgba(8, 10, 14, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"].bp-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 13px;
+            height: 15px;
+            border-radius: 3px;
+            background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
+            border: 1.5px solid #0095ff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+            cursor: pointer;
+            transition: transform 0.12s ease, border-color 0.12s ease;
+        }
+
+        input[type="range"].bp-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            border-color: #38bdf8;
+        }
+
+        input[type="range"].bp-slider::-moz-range-thumb {
+            width: 13px;
+            height: 15px;
+            background: #f8fafc;
+            border: 1.5px solid #0095ff;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        .bp-scroll::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        .bp-scroll::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.25);
+        }
+        .bp-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.24);
+        }
+
+        .hud-node {
+            user-select: none;
+            touch-action: none;
+            transition: filter 0.15s ease;
+        }
+        .hud-node:hover {
+            filter: brightness(1.14);
+        }
+
+        /* Android Fullscreen WebView Overrides (No Internal Panning/Bounce) */
+        html, body {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+            touch-action: none !important;
+            user-select: none !important;
+            -webkit-user-select: none !important;
+        }
+        body > header {
+            display: none !important;
+        }
+        #workspaceContainer {
+            position: fixed !important;
+            inset: 0 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            max-width: none !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+            touch-action: none !important;
+        }
+        .device-frame {
+            aspect-ratio: auto !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            max-height: 100vh !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            background: #07090d !important;
+            overflow: hidden !important;
+        }
+        .device-screen {
+            border-radius: 0 !important;
+            border: none !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            overflow: hidden !important;
+        }
+        .bp-scroll {
+            touch-action: pan-y !important;
+            overscroll-behavior: contain !important;
+        }
+    .hud-dropzone, .hud-node { touch-action: none; -webkit-user-select: none; user-select: none; }
+        *, *::before, *::after { animation: none !important; transition: none !important; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between py-3.5 px-3 sm:px-6 selection:bg-[#0077ff] selection:text-white">
+
+    <!-- Скрытый input для выбора своего скриншота фона -->
+    <input type="file" id="bgUploadInput" accept="image/*" class="hidden" onchange="handleCustomBgUpload(event)">
+
+    <!-- Глобальный индикатор перетаскивания изображения (Drag & Drop) -->
+    <div id="globalDropOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#080a0f]/80 backdrop-blur-md p-6 pointer-events-none">
+        <div class="bp-glass-panel w-full max-w-md p-6 flex flex-col items-center text-center gap-2.5">
+            <div class="w-10 h-10 rounded bg-[#00c2ff]/20 border border-[#00c2ff] flex items-center justify-center">
+                <svg class="w-5 h-5 text-[#66dcff]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+            </div>
+            <div class="text-sm font-black uppercase tracking-wider text-white">Отпустите изображение для фона</div>
+            <div class="burnout-lightbar w-32"></div>
+            <div class="font-mono text-[11px] text-slate-300">PNG / JPG / WEBP • Автоподгонка 20:9</div>
+        </div>
+    </div>
+
+    <!-- ВЕРХНЯЯ КОМПАКТНАЯ УТИЛИТАРНАЯ ПАНЕЛЬ (ВНЕ КОРПУСА ТЕЛЕФОНА) -->
+    <header class="w-full max-w-[1160px] mb-3 flex flex-wrap items-center justify-between gap-3 z-30">
+        <!-- Переключатель режимов просмотра: Лаунчер / Коллаж экранов -->
+        <div class="inline-flex items-center bg-[#10131a]/90 border border-white/15 p-1 rounded-md gap-1">
+            <button type="button" id="btnViewSingle" onclick="setViewMode('single')"
+                class="px-3.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer rounded">
+                Лаунчер
+            </button>
+            <button type="button" id="btnViewCollage" onclick="setViewMode('collage')"
+                class="px-3.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer rounded">
+                Коллаж экранов
+            </button>
+        </div>
+
+        <!-- Правая утилита: Выбрать фон / Ctrl+V / Drag & Drop -->
+        <div class="flex items-center gap-2">
+            <span class="hidden sm:inline font-mono text-[11px] text-slate-400 mr-1">Ctrl+V или перетащите фото</span>
+            <button type="button" onclick="document.getElementById('bgUploadInput').click()"
+                class="px-3.5 py-1.5 bg-[#10131a]/90 hover:bg-[#1a1f2b] border border-white/20 text-xs font-semibold text-slate-200 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer rounded-md">
+                <svg class="w-3.5 h-3.5 text-[#00c2ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>Выбрать фон</span>
+            </button>
+            <button type="button" id="btnResetCustomBg" onclick="resetCustomBg()"
+                class="hidden px-3 py-1.5 bg-[#0077ff]/20 hover:bg-[#0077ff]/40 border border-[#0077ff]/60 text-xs font-semibold text-white transition-colors cursor-pointer rounded-md">
+                Сброс фона
+            </button>
+        </div>
+    </header>
+
+    <!-- СТЕК ВСПЛЫВАЮЩИХ УВЕДОМЛЕНИЙ -->
+    <div id="toastContainer" class="fixed top-14 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-xs"></div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ПРОСМОТРА И СКАЧИВАНИЯ ЛОГА -->
+    <div id="logModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bp-glass-panel w-full max-w-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/15">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2 h-5 rounded-sm bg-gradient-to-b from-[#0077ff] to-[#38bdf8]"></span>
+                    <span class="text-sm font-extrabold uppercase tracking-wider text-white">nx2android_bpr_runtime.log</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="copyDiagnosticLog()"
+                        class="px-3 py-1 bg-[#0077ff] hover:bg-[#1a8cff] text-white text-xs font-bold uppercase tracking-wider cursor-pointer rounded">
+                        Копировать
+                    </button>
+                    <button type="button" onclick="downloadDiagnosticLog()"
+                        class="px-3 py-1 bg-[#0284c7] hover:bg-[#0ea5e9] text-white text-xs font-bold uppercase tracking-wider cursor-pointer rounded">
+                        Скачать .log
+                    </button>
+                    <button type="button" onclick="toggleLogModal(false)"
+                        class="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer rounded">
+                        ✕
+                    </button>
+                </div>
+            </div>
+            <pre id="logModalContent" class="bg-[#07090d]/90 border border-white/10 rounded p-3.5 font-mono text-[11px] leading-relaxed text-slate-200 max-h-72 overflow-y-auto bp-scroll whitespace-pre-wrap select-text"></pre>
+        </div>
+    </div>
+
+    <!-- ГЛАВНАЯ РАБОЧАЯ ОБЛАСТЬ (20:9 ОДИН ЭКРАН ИЛИ КОЛЛАЖ 2×2) -->
+    <main id="workspaceContainer" class="w-full max-w-[1160px] my-auto flex-1 flex flex-col justify-center">
+        <!-- Рендерится через renderApp() -->
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. АТМОСФЕРНЫЙ ФОН PARADISE CITY + ЗАГРУЗКА ПОЛЬЗОВАТЕЛЬСКОГО ИЗОБРАЖЕНИЯ
+        // =========================================================================
+        function renderWallpaperLayers() {
+            if (state.customBgUrl) {
+                return `
+                    <div class="absolute inset-0 w-full h-full pointer-events-none select-none overflow-hidden bg-[#0b0d12]">
+                        <img src="${state.customBgUrl}"
+                             alt="Burnout Paradise Background"
+                             style="object-fit: cover; width: 100%; height: 100%; object-position: center;"
+                             class="absolute inset-0 w-full h-full">
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#080a0f]/68 via-transparent to-[#080a0f]/35"></div>
+                    </div>
+                `;
+            }
+
+            // Холодная платиново-синяя атмосфера Burnout Paradise Remastered
+            return `
+                <div class="absolute inset-0 w-full h-full pointer-events-none select-none overflow-hidden"
+                     style="background: linear-gradient(155deg, #090e17 0%, #101928 50%, #162236 100%);">
+                    <div class="absolute inset-0"
+                         style="background:
+                            radial-gradient(ellipse 75% 48% at 72% 56%, rgba(0, 136, 255, 0.16), transparent 70%),
+                            radial-gradient(ellipse 52% 45% at 18% 18%, rgba(56, 189, 248, 0.14), transparent 68%),
+                            radial-gradient(ellipse 46% 40% at 88% 22%, rgba(226, 232, 240, 0.09), transparent 65%);">
+                    </div>
+                    <div class="absolute inset-0" style="box-shadow: inset 0 0 95px rgba(5, 7, 10, 0.74);"></div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 2. МИНИМАЛИСТИЧНЫЕ КРУГЛЫЕ ИКОНКИ HUD ДЛЯ BURNOUT PARADISE REMASTERED
+        // =========================================================================
+        function renderHudButtonSvg(icon, size = 64) {
+            const stroke = 'rgba(255, 255, 255, 0.40)';
+            const bg = 'rgba(14, 17, 24, 0.62)';
+            const fg = '#ffffff';
+            const sub = 'rgba(255, 255, 255, 0.56)';
+
+            const glyphs = {
+                // Педали, руль и движение
+                gas: `
+                    <path fill="${fg}" fill-rule="evenodd" d="M38 22h20a6 6 0 0 1 6 6v40a6 6 0 0 1-6 6H38a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6zm3 11v4h14v-4H41zm0 10v4h14v-4H41zm0 10v4h14v-4H41zm7 9l-5 5h10l-5-5z"/>
+                `,
+                brake: `
+                    <path fill="${fg}" fill-rule="evenodd" d="M29 29h38a6 6 0 0 1 6 6v26a6 6 0 0 1-6 6H29a6 6 0 0 1-6-6V35a6 6 0 0 1 6-6zm5 9v4h28v-4H34zm0 8v4h28v-4H34zm0 8v4h28v-4H34z"/>
+                `,
+                handbrake: `
+                    <path fill="${fg}" fill-rule="evenodd" d="M48 32a16 16 0 1 0 0 32 16 16 0 0 0 0-32zm-2.5 7h5v11h-5V39zm0 14h5v4h-5v-4z"/>
+                    <path fill="none" stroke="${fg}" stroke-width="3.6" stroke-linecap="round" d="M28 35a22 22 0 0 0 0 26M68 35a22 22 0 0 1 0 26"/>
+                `,
+                left: `
+                    <polygon fill="${fg}" points="58,29 33,48 58,67 58,55 48,48 58,41"/>
+                `,
+                right: `
+                    <polygon fill="${fg}" points="38,29 63,48 38,67 38,55 48,48 38,41"/>
+                `,
+                up: `
+                    <polygon fill="${fg}" points="29,58 48,33 67,58 55,58 48,48 41,58"/>
+                `,
+                down: `
+                    <polygon fill="${fg}" points="29,38 48,63 67,38 55,38 48,48 41,38"/>
+                `,
+                stick: `
+                    <circle cx="48" cy="48" r="24" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2.2"/>
+                    <circle cx="48" cy="48" r="13" fill="rgba(255,255,255,0.16)" stroke="${fg}" stroke-width="2.6"/>
+                    <circle cx="48" cy="48" r="4" fill="${fg}"/>
+                `,
+                gyro: `
+                    <ellipse cx="48" cy="50" rx="24" ry="11" fill="none" stroke="${fg}" stroke-width="2.8"/>
+                    <path d="M35 32 L48 25 L61 32" fill="none" stroke="${fg}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="48" cy="50" r="4.2" fill="${fg}"/>
+                `,
+
+                // Уникальные действия Burnout Paradise (Boost, Showtime, EasyDrive, E-Brake, Мигалки)
+                boost: `
+                    <polygon fill="${fg}" points="53,21 33,50 47,50 43,75 63,46 49,46"/>
+                `,
+                showtime: `
+                    <polygon fill="${fg}" points="48,22 54,36 69,31 61,45 74,53 59,57 62,72 48,63 34,72 37,57 22,53 35,45 27,31 42,36"/>
+                `,
+                easydrive: `
+                    <rect x="28" y="30" width="40" height="7" rx="3.5" fill="${fg}"/>
+                    <rect x="28" y="44.5" width="32" height="7" rx="3.5" fill="${fg}"/>
+                    <rect x="28" y="59" width="40" height="7" rx="3.5" fill="${fg}"/>
+                    <polygon fill="${fg}" points="63,43 72,48 63,53"/>
+                `,
+                siren: `
+                    <path fill="${fg}" fill-rule="evenodd" d="M46 23h4v8h-4v-8zm-13 4.5l3.2-3.2 5.5 5.5-3.2 3.2-5.5-5.5zm30 0l-5.5 5.5-3.2-3.2 5.5-5.5 3.2 3.2zM37 37h22a6 6 0 0 1 6 6v8H31v-8a6 6 0 0 1 6-6zm11 3v8h13v-5a3 3 0 0 0-3-3H48zM26 54h44a2.5 2.5 0 0 1 2.5 2.5v4H23.5v-4A2.5 2.5 0 0 1 26 54z"/>
+                `,
+                headlights: `
+                    <path fill="${fg}" d="M45 31c13 0 22 6.8 22 17s-9 17-22 17V31z"/>
+                    <rect fill="${fg}" x="24" y="35" width="16" height="4" rx="2"/>
+                    <rect fill="${fg}" x="22" y="46" width="18" height="4" rx="2"/>
+                    <rect fill="${fg}" x="24" y="57" width="16" height="4" rx="2"/>
+                `,
+                horn: `
+                    <path fill="${fg}" d="M27 42h11l14-11v34L38 54H27V42zm33-4a15 15 0 0 1 0 20l-3.2-3.2a10.5 10.5 0 0 0 0-13.6L60 38z"/>
+                `,
+                resetTrack: `
+                    <path fill="${fg}" d="M48 26a22 22 0 1 0 20.8 29h-6.1A16 16 0 1 1 48 32c4.5 0 8.5 1.8 11.4 4.7L53 43h17V26l-6.4 6.4A21.9 21.9 0 0 0 48 26z"/>
+                `,
+
+                // Камера, DJ Atomika (музыка), карта Paradise City и пауза
+                camera: `
+                    <path fill="${fg}" fill-rule="evenodd" d="M38 29h20l4 6h8a5 5 0 0 1 5 5v23a5 5 0 0 1-5 5H26a5 5 0 0 1-5-5V40a5 5 0 0 1 5-5h8l4-6zm10 12a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z"/>
+                `,
+                orbit360: `
+                    <circle cx="48" cy="37" r="9.5" fill="${fg}"/>
+                    <path fill="${fg}" d="M25 52c0 8.2 10.4 14 23 14 8.8 0 16.6-2.8 20.4-7l3.6 3.6V50H60l4.3 4.3C61.2 57.5 55.1 59.8 48 59.8c-10.3 0-17.5-4.1-17.5-7.8H25z"/>
+                `,
+                lookback: `
+                    <path fill="${fg}" d="M41 31L27 42l14 11v-7h13a8.5 8.5 0 0 1 0 17H36v6.5h18a15 15 0 0 0 0-30H41V31z"/>
+                `,
+                music: `
+                    <polygon fill="${fg}" points="27,32 49,48 27,64"/>
+                    <polygon fill="${fg}" points="48,32 70,48 48,64"/>
+                `,
+                musicPause: `
+                    <path fill="${fg}" d="M41 31v24a7.5 7.5 0 1 0 5.5 7.2V39l14-3.5V30L41 31z"/>
+                    <rect fill="${fg}" x="55" y="45" width="4.8" height="19" rx="1.5"/>
+                    <rect fill="${fg}" x="63.5" y="45" width="4.8" height="19" rx="1.5"/>
+                `,
+                pause: `
+                    <rect fill="${fg}" x="35" y="31" width="8.5" height="34" rx="2.5"/>
+                    <rect fill="${fg}" x="52.5" y="31" width="8.5" height="34" rx="2.5"/>
+                `,
+                worldMap: `
+                    <path fill="${fg}" fill-rule="evenodd" d="M25 32l15.5-5.5 15 6 15.5-5.5v37l-15.5 5.5-15-6L25 69V32zm18 2v24l10 4V38l-10-4z"/>
+                `,
+                photoMode: `
+                    <path fill="${fg}" d="M25 27h13v5H30v8h-5V27zm33 0h13v13h-5v-8h-8v-5zM25 56h5v8h8v5H25V56zm41 0h5v13H58v-5h8v-8z"/>
+                    <circle cx="48" cy="48" r="9" fill="${fg}"/>
+                `,
+
+                // Меню, Свалка (Junkyard), покраска, диски и характеристики авто
+                confirm: `
+                    <polygon fill="${fg}" points="41,57 31,47 26,52 41,67 70,38 65,33"/>
+                `,
+                back: `
+                    <path fill="${fg}" d="M41 31L28 42l13 11v-7.5h12.5a8 8 0 0 1 0 16H36v6.5h17.5a14.5 14.5 0 0 0 0-29H41V31z"/>
+                `,
+                tabPrev: `
+                    <polygon fill="${fg}" points="47,32 31,48 47,64 51,60 39,48 51,36"/>
+                    <polygon fill="${sub}" points="62,32 46,48 62,64 66,60 54,48 66,36"/>
+                `,
+                tabNext: `
+                    <polygon fill="${sub}" points="34,32 50,48 34,64 30,60 42,48 30,36"/>
+                    <polygon fill="${fg}" points="49,32 65,48 49,64 45,60 57,48 45,36"/>
+                `,
+                paint: `
+                    <rect fill="${fg}" x="26" y="26" width="36" height="15" rx="4"/>
+                    <path fill="${fg}" d="M64 32h6v17H50v6h4v13a3.5 3.5 0 0 1-3.5 3.5h-5A3.5 3.5 0 0 1 42 68V55h4V44h18v-7h-2v-5z"/>
+                `,
+                wheels: `
+                    <path fill="${fg}" fill-rule="evenodd" d="M48 25a23 23 0 1 0 0 46 23 23 0 0 0 0-46zm0 7a16 16 0 1 1 0 32 16 16 0 0 1 0-32zm-2 4v9.5l-8.2-4.8-2 3.5 8.2 4.8-8.2 4.8 2 3.5 8.2-4.8V60h4v-9.5l8.2 4.8 2-3.5-8.2-4.8 8.2-4.8-2-3.5-8.2 4.8V36h-4z"/>
+                `,
+                carSpecs: `
+                    <path fill="${fg}" d="M26 57a22 22 0 0 1 44 0h-5a17 17 0 0 0-34 0h-5z"/>
+                    <polygon fill="${fg}" points="46,56 59,39 62,42 49,59"/>
+                    <circle cx="48" cy="57" r="4" fill="${fg}"/>
+                `,
+                freedrive: `
+                    <polygon fill="${fg}" points="48,24 68,48 48,72 28,48"/>
+                `,
+                zoomIn: `
+                    <path fill="${fg}" fill-rule="evenodd" d="M43 27a17 17 0 1 0 10.3 30.5l11 11 4.4-4.4-11-11A17 17 0 0 0 43 27zm-11.5 17a11.5 11.5 0 1 1 23 0 11.5 11.5 0 0 1-23 0zm9.5-7h4v4.5h4.5v4H45V50h-4v-4.5h-4.5v-4H41V37z"/>
+                `,
+                zoomOut: `
+                    <path fill="${fg}" fill-rule="evenodd" d="M43 27a17 17 0 1 0 10.3 30.5l11 11 4.4-4.4-11-11A17 17 0 0 0 43 27zm-11.5 17a11.5 11.5 0 1 1 23 0 11.5 11.5 0 0 1-23 0zm5-2h13v4h-13v-4z"/>
+                `,
+                rotateLeft: `
+                    <path fill="${fg}" d="M48 28a20 20 0 1 1-19.1 26h5.8A14.5 14.5 0 1 0 48 33.5c-4.2 0-8 1.8-10.6 4.6L44 45H28V29l5.7 5.7A20 20 0 0 1 48 28z"/>
+                `,
+                rotateRight: `
+                    <path fill="${fg}" d="M48 28a20 20 0 1 0 19.1 26h-5.8A14.5 14.5 0 1 1 48 33.5c4.2 0 8 1.8 10.6 4.6L52 45h16V29l-5.7 5.7A20 20 0 0 0 48 28z"/>
+                `,
+
+                // Чистые круглые кнопки геймпада для меню (из gamepad_menu_buttons.html)
+                padA: `<text x="48" y="48" dy="0.35em" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="33">A</text>`,
+                padB: `<text x="48" y="48" dy="0.35em" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="33">B</text>`,
+                padX: `<text x="48" y="48" dy="0.35em" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="33">X</text>`,
+                padY: `<text x="48" y="48" dy="0.35em" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="33">Y</text>`,
+                padL: `<text x="48" y="48" dy="0.35em" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="31">L</text>`,
+                padR: `<text x="48" y="48" dy="0.35em" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="31">R</text>`,
+                padZL: `<text x="48" y="48" dy="0.35em" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="27">ZL</text>`,
+                padZR: `<text x="48" y="48" dy="0.35em" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="27">ZR</text>`,
+                padPlus: `<path fill="#ffffff" d="M45.2 34h5.6v11.2H62v5.6H50.8V62h-5.6V50.8H34v-5.6h11.2V34z"/>`,
+                padMinus: `<rect x="34" y="45.2" width="28" height="5.6" rx="1.6" fill="#ffffff"/>`,
+                dpadUp: `<polygon fill="#ffffff" points="48,33 63,56 33,56"/>`,
+                dpadDown: `<polygon fill="#ffffff" points="48,63 63,40 33,40"/>`,
+                dpadLeft: `<polygon fill="#ffffff" points="33,48 56,33 56,63"/>`,
+                dpadRight: `<polygon fill="#ffffff" points="63,48 40,33 40,63"/>`,
+                stickL: `
+                    <circle cx="48" cy="48" r="19" fill="rgba(255, 255, 255, 0.20)" stroke="rgba(255, 255, 255, 0.88)" stroke-width="2.2"/>
+                    <text x="48" y="48" dy="0.35em" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="18">L</text>
+                `,
+                stickR: `
+                    <circle cx="48" cy="48" r="19" fill="rgba(255, 255, 255, 0.20)" stroke="rgba(255, 255, 255, 0.88)" stroke-width="2.2"/>
+                    <text x="48" y="48" dy="0.35em" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="18">R</text>
+                `
+            };
+
+            return `
+                <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 96 96">
+                    <circle cx="48" cy="48" r="42"
+                            fill="${bg}"
+                            stroke="${stroke}"
+                            stroke-width="2"/>
+                    <g opacity="0.92">
+                        ${glyphs[icon] || glyphs.confirm}
+                    </g>
+                </svg>
+            `;
+        }
+
+        // =========================================================================
+        // 3. РАСКЛАДКИ HUD BURNOUT PARADISE (ГОНКА / PARADISE CITY + СВАЛКА / МЕНЮ)
+        // =========================================================================
+        const defaultRaceLayout = {
+            steerLeft:   { id: 'steerLeft',   label: 'Влево',      icon: 'left',       group: 'buttons', x: 10, y: 76, baseSize: 74, scale: 1 },
+            steerRight:  { id: 'steerRight',  label: 'Вправо',     icon: 'right',      group: 'buttons', x: 22, y: 76, baseSize: 74, scale: 1 },
+            analogStick: { id: 'analogStick', label: 'Стик',       icon: 'stick',      group: 'stick',   x: 16, y: 74, baseSize: 104, scale: 1 },
+            gyroBadge:   { id: 'gyroBadge',   label: 'Гироскоп',   icon: 'gyro',       group: 'gyro',    x: 15, y: 76, baseSize: 70, scale: 1 },
+            gas:         { id: 'gas',         label: 'Газ',        icon: 'gas',        group: 'common',  x: 90, y: 75, baseSize: 78, scale: 1 },
+            brake:       { id: 'brake',       label: 'Тормоз',     icon: 'brake',      group: 'common',  x: 78, y: 78, baseSize: 68, scale: 1 },
+            handbrake:   { id: 'handbrake',   label: 'Ручник',     icon: 'handbrake',  group: 'common',  x: 89, y: 54, baseSize: 60, scale: 1 },
+            boost:       { id: 'boost',       label: 'Ускорение',  icon: 'boost',      group: 'common',  x: 79, y: 56, baseSize: 62, scale: 1 },
+            showtime:    { id: 'showtime',    label: 'Showtime',   icon: 'showtime',   group: 'common',  x: 10, y: 45, baseSize: 56, scale: 1 },
+            easydrive:   { id: 'easydrive',   label: 'EasyDrive',  icon: 'easydrive',  group: 'common',  x: 20, y: 45, baseSize: 56, scale: 1 },
+            resetTrack:  { id: 'resetTrack',  label: 'Сброс авто', icon: 'resetTrack', group: 'common',  x: 89, y: 36, baseSize: 54, scale: 1 },
+            siren:       { id: 'siren',       label: 'Сирена',     icon: 'siren',      group: 'common',  x: 28, y: 20, baseSize: 50, scale: 1 },
+            worldMap:    { id: 'worldMap',    label: 'Карта',      icon: 'worldMap',   group: 'common',  x: 37, y: 20, baseSize: 50, scale: 1 },
+            musicSkip:   { id: 'musicSkip',   label: 'Трек →',     icon: 'music',      group: 'common',  x: 46, y: 20, baseSize: 50, scale: 1 },
+            pause:       { id: 'pause',       label: 'Пауза',      icon: 'pause',      group: 'common',  x: 55, y: 19, baseSize: 50, scale: 1 },
+            camera:      { id: 'camera',      label: 'Камера',     icon: 'camera',     group: 'common',  x: 64, y: 20, baseSize: 50, scale: 1 },
+            lookBack:    { id: 'lookBack',    label: 'Взгляд назад',icon: 'lookback',  group: 'common',  x: 73, y: 20, baseSize: 50, scale: 1 }
+        };
+
+        const defaultJunkyardMenuLayout = {
+            navUp:       { id: 'navUp',       label: 'Вверх',          icon: 'dpadUp',    x: 14, y: 40, baseSize: 54, scale: 1 },
+            navDown:     { id: 'navDown',     label: 'Вниз',           icon: 'dpadDown',  x: 14, y: 66, baseSize: 54, scale: 1 },
+            navLeft:     { id: 'navLeft',     label: 'Влево',          icon: 'dpadLeft',  x: 7,  y: 53, baseSize: 54, scale: 1 },
+            navRight:    { id: 'navRight',    label: 'Вправо',         icon: 'dpadRight', x: 21, y: 53, baseSize: 54, scale: 1 },
+            stickLeft:   { id: 'stickLeft',   label: 'Левый стик (L)', icon: 'stickL',    x: 31, y: 74, baseSize: 76, scale: 1 },
+            stickRight:  { id: 'stickRight',  label: 'Правый стик (R)',icon: 'stickR',    x: 69, y: 74, baseSize: 76, scale: 1 },
+            actY:        { id: 'actY',        label: 'Кнопка Y',       icon: 'padY',      x: 85, y: 40, baseSize: 58, scale: 1 },
+            actX:        { id: 'actX',        label: 'Кнопка X',       icon: 'padX',      x: 76, y: 55, baseSize: 58, scale: 1 },
+            actB:        { id: 'actB',        label: 'Кнопка B',       icon: 'padB',      x: 93, y: 55, baseSize: 58, scale: 1 },
+            actA:        { id: 'actA',        label: 'Кнопка A',       icon: 'padA',      x: 85, y: 71, baseSize: 62, scale: 1 },
+            btnZL:       { id: 'btnZL',       label: 'Триггер ZL',     icon: 'padZL',     x: 11, y: 21, baseSize: 52, scale: 1 },
+            btnL:        { id: 'btnL',        label: 'Бампер L',       icon: 'padL',      x: 23, y: 21, baseSize: 52, scale: 1 },
+            btnMinus:    { id: 'btnMinus',    label: 'Кнопка −',       icon: 'padMinus',  x: 43, y: 21, baseSize: 50, scale: 1 },
+            btnPlus:     { id: 'btnPlus',     label: 'Кнопка +',       icon: 'padPlus',   x: 57, y: 21, baseSize: 50, scale: 1 },
+            btnR:        { id: 'btnR',        label: 'Бампер R',       icon: 'padR',      x: 77, y: 21, baseSize: 52, scale: 1 },
+            btnZR:       { id: 'btnZR',       label: 'Триггер ZR',     icon: 'padZR',     x: 89, y: 21, baseSize: 52, scale: 1 }
+        };
+
+        const hudAtlasCategories = [
+            {
+                title: 'Вождение и ускорение Boost (9)',
+                buttons: [
+                    { id: 'gas',          name: 'Газ',             icon: 'gas' },
+                    { id: 'brake',        name: 'Тормоз',          icon: 'brake' },
+                    { id: 'handbrake',    name: 'Ручник',          icon: 'handbrake' },
+                    { id: 'steer_left',   name: 'Руль влево',      icon: 'left' },
+                    { id: 'steer_right',  name: 'Руль вправо',     icon: 'right' },
+                    { id: 'analog_stick', name: 'Стик',            icon: 'stick' },
+                    { id: 'gyro',         name: 'Гироскоп',        icon: 'gyro' },
+                    { id: 'boost',        name: 'Ускорение Boost', icon: 'boost' },
+                    { id: 'reset_track',  name: 'Сброс на трассу', icon: 'resetTrack' }
+                ]
+            },
+            {
+                title: 'Режимы Paradise City и спецсигналы (6)',
+                buttons: [
+                    { id: 'showtime',   name: 'Showtime',        icon: 'showtime' },
+                    { id: 'easydrive',  name: 'EasyDrive',       icon: 'easydrive' },
+                    { id: 'world_map',  name: 'Карта города',    icon: 'worldMap' },
+                    { id: 'siren',      name: 'Сирена полиции',  icon: 'siren' },
+                    { id: 'headlights', name: 'Фары',            icon: 'headlights' },
+                    { id: 'horn',       name: 'Гудок',           icon: 'horn' }
+                ]
+            },
+            {
+                title: 'Навигация по меню (9)',
+                buttons: [
+                    { id: 'nav_select',   name: 'Кнопка A',  icon: 'padA' },
+                    { id: 'nav_back',     name: 'Кнопка B',  icon: 'padB' },
+                    { id: 'nav_pause',    name: 'Кнопка +',  icon: 'padPlus' },
+                    { id: 'nav_tab_prev', name: 'Бампер L',  icon: 'padL' },
+                    { id: 'nav_tab_next', name: 'Бампер R',  icon: 'padR' },
+                    { id: 'nav_up',       name: 'Вверх',     icon: 'dpadUp' },
+                    { id: 'nav_down',     name: 'Вниз',      icon: 'dpadDown' },
+                    { id: 'nav_left',     name: 'Влево',     icon: 'dpadLeft' },
+                    { id: 'nav_right',    name: 'Вправо',    icon: 'dpadRight' }
+                ]
+            },
+            {
+                title: 'Свалка (Junkyard), покраска и камера (12)',
+                buttons: [
+                    { id: 'paint',        name: 'Кнопка Y',        icon: 'padY' },
+                    { id: 'wheels',       name: 'Кнопка X',        icon: 'padX' },
+                    { id: 'car_specs',    name: 'Кнопка −',        icon: 'padMinus' },
+                    { id: 'orbit_360',    name: 'Обзор 360°',      icon: 'orbit360' },
+                    { id: 'rotate_left',  name: 'Триггер ZL',      icon: 'padZL' },
+                    { id: 'rotate_right', name: 'Триггер ZR',      icon: 'padZR' },
+                    { id: 'zoom_in',      name: 'Левый стик (L)',  icon: 'stickL' },
+                    { id: 'zoom_out',     name: 'Правый стик (R)', icon: 'stickR' },
+                    { id: 'camera',       name: 'Смена камеры',    icon: 'camera' },
+                    { id: 'lookback',     name: 'Взгляд назад',    icon: 'lookback' },
+                    { id: 'music_skip',   name: 'DJ Atomika →',    icon: 'music' },
+                    { id: 'music_pause',  name: 'Пауза музыки',    icon: 'musicPause' }
+                ]
+            }
+        ];
+
+        // =========================================================================
+        // 3.5 ЛОКАЛИЗАЦИЯ ИНТЕРФЕЙСА (RU / EN)
+        // =========================================================================
+        const i18nDict = {
+            ru: {
+                play: 'ИГРАТЬ',
+                settings: 'НАСТРОЙКИ',
+                downloadLog: 'СКАЧАТЬ ЛОГ',
+                tabControls: 'Управление',
+                tabGraphics: 'Графика',
+                toMain: 'На главный',
+                back: 'Назад',
+                reset: 'Сброс',
+                configure: 'Настроить',
+                off: 'Выкл',
+                on: 'Вкл',
+                fsrOff: 'FSR Выкл',
+                fsrQuality: 'FSR Качество',
+                fsrBalanced: 'FSR Баланс',
+                fsrPerf: 'FSR Произв.',
+                quality: 'Качество',
+                balanced: 'Баланс',
+                perf: 'Произв.',
+                noLimit: 'Без лимита',
+                noLimitFps: 'Без лимита FPS',
+                low: 'Низкие',
+                medium: 'Средние',
+                high: 'Высокие',
+                lowF: 'Низкая',
+                mediumF: 'Средняя',
+                highF: 'Высокая',
+                device: 'Устройство',
+                touch: 'Сенсор',
+                gamepad: 'Геймпад',
+                steerType: 'Тип руля',
+                buttons: 'Кнопки',
+                stick: 'Стик',
+                gyro: 'Гироскоп',
+                hudLayout: 'Расположение кнопок',
+                deadzone: 'Мёртвая зона',
+                sensitivity: 'Чувствительность',
+                hudOpacity: 'Прозрачность кнопок',
+                hudSize: 'Размер кнопок',
+                autoGas: 'Автогаз',
+                vibration: 'Вибрация',
+                resolution: 'Разрешение',
+                fsrSharpness: 'Резкость FSR',
+                fpsLimit: 'Ограничение FPS',
+                shadows: 'Динамические тени',
+                aniso: 'Анизотропная фильтрация',
+                aa: 'Сглаживание',
+                reflections: 'Отражения',
+                drawDistance: 'Детализация мира',
+                vulkanDriver: 'Рендер Vulkan',
+                system: 'Системный',
+                shaderCache: 'Кэш шейдеров',
+                fg: 'Генерация кадров',
+                fgAuto: 'Авто',
+                fgMode: 'Движок FG',
+                fgTier: 'Уровень FG',
+                fgLow: 'Низкий',
+                fgMid: 'Средний',
+                fgHigh: 'Высокий',
+                presetRace: 'Заезд',
+                presetMenu: 'Меню / Свалка',
+                atlasBtn: 'Атлас кнопок',
+                exportAtlasPng: 'Весь атлас PNG',
+                launchTitle: 'Запуск Vulkan / nx2android',
+                cancel: 'Отмена',
+                launchStep1: 'Инициализация драйвера Vulkan...',
+                launchStep2: 'Настройка рендера {res} и FSR...',
+                launchStep3: 'Подготовка кэша шейдеров SPIR-V...',
+                launchStep4: 'Вход в Paradise City...',
+                toastVulkanReady: 'Vulkan готов',
+                toastLogSaved: 'Файл сохранён',
+                toastLayoutReset: 'Раскладка сброшена',
+                toastLayoutResetSub: 'Стандартное расположение',
+                openSettingsTitle: 'Открыть настройки графики'
+            },
+            en: {
+                play: 'PLAY',
+                settings: 'SETTINGS',
+                downloadLog: 'DOWNLOAD LOG',
+                tabControls: 'Controls',
+                tabGraphics: 'Graphics',
+                toMain: 'Main Menu',
+                back: 'Back',
+                reset: 'Reset',
+                configure: 'Customize',
+                off: 'Off',
+                on: 'On',
+                fsrOff: 'FSR Off',
+                fsrQuality: 'FSR Quality',
+                fsrBalanced: 'FSR Balanced',
+                fsrPerf: 'FSR Perf.',
+                quality: 'Quality',
+                balanced: 'Balanced',
+                perf: 'Perf.',
+                noLimit: 'Unlimited',
+                noLimitFps: 'Unlimited FPS',
+                low: 'Low',
+                medium: 'Medium',
+                high: 'High',
+                lowF: 'Low',
+                mediumF: 'Medium',
+                highF: 'High',
+                device: 'Input Device',
+                touch: 'Touch',
+                gamepad: 'Gamepad',
+                steerType: 'Steering Mode',
+                buttons: 'Buttons',
+                stick: 'Stick',
+                gyro: 'Gyro',
+                hudLayout: 'HUD Button Layout',
+                deadzone: 'Deadzone',
+                sensitivity: 'Sensitivity',
+                hudOpacity: 'Button Opacity',
+                hudSize: 'Button Scale',
+                autoGas: 'Auto-Accelerate',
+                vibration: 'Vibration',
+                resolution: 'Resolution',
+                fsrSharpness: 'FSR Sharpness',
+                fpsLimit: 'FPS Limit',
+                shadows: 'Dynamic Shadows',
+                aniso: 'Anisotropic Filtering',
+                aa: 'Anti-Aliasing',
+                reflections: 'Reflections',
+                drawDistance: 'World Detail',
+                vulkanDriver: 'Vulkan Driver',
+                system: 'System',
+                shaderCache: 'Shader Cache',
+                fg: 'Frame Generation',
+                fgAuto: 'Auto',
+                fgMode: 'FG Engine',
+                fgTier: 'FG Tier',
+                fgLow: 'Low',
+                fgMid: 'Medium',
+                fgHigh: 'High',
+                presetRace: 'Drive',
+                presetMenu: 'Menu / Junkyard',
+                atlasBtn: 'Button Atlas',
+                exportAtlasPng: 'Full Atlas PNG',
+                launchTitle: 'Launching Vulkan / nx2android',
+                cancel: 'Cancel',
+                launchStep1: 'Initializing Vulkan driver...',
+                launchStep2: 'Configuring {res} render & FSR...',
+                launchStep3: 'Compiling SPIR-V shader cache...',
+                launchStep4: 'Entering Paradise City...',
+                toastVulkanReady: 'Vulkan Ready',
+                toastLogSaved: 'Log Saved',
+                toastLayoutReset: 'Layout Reset',
+                toastLayoutResetSub: 'Default HUD positions restored',
+                openSettingsTitle: 'Open graphics settings'
+            }
+        };
+
+        const hudNodeLabelsEn = {
+            steerLeft: 'Steer Left', steerRight: 'Steer Right', analogStick: 'Analog Stick', gyroBadge: 'Gyroscope',
+            gas: 'Throttle', brake: 'Brake', handbrake: 'E-Brake', boost: 'Boost',
+            showtime: 'Showtime', easydrive: 'EasyDrive', resetTrack: 'Reset Car', siren: 'Siren',
+            worldMap: 'City Map', musicSkip: 'Skip Track', pause: 'Pause', camera: 'Camera', lookBack: 'Look Back',
+            navUp: 'D-Pad Up', navDown: 'D-Pad Down', navLeft: 'D-Pad Left', navRight: 'D-Pad Right',
+            stickLeft: 'Left Stick (L)', stickRight: 'Right Stick (R)',
+            actY: 'Button Y', actX: 'Button X', actB: 'Button B', actA: 'Button A',
+            btnZL: 'Trigger ZL', btnL: 'Bumper L', btnMinus: 'Button −',
+            btnPlus: 'Button +', btnR: 'Bumper R', btnZR: 'Trigger ZR'
+        };
+
+        function t(key) {
+            const lang = state.lang || 'ru';
+            return (i18nDict[lang] && i18nDict[lang][key]) || i18nDict.ru[key] || key;
+        }
+
+        function getHudNodeLabel(btn) {
+            if (state.lang === 'en' && hudNodeLabelsEn[btn.id]) return hudNodeLabelsEn[btn.id];
+            return btn.label;
+        }
+
+        function toggleLanguage() {
+            state.lang = state.lang === 'ru' ? 'en' : 'ru';
+            renderApp();
+        }
+
+        // =========================================================================
+        // 4. СОСТОЯНИЕ ПРИЛОЖЕНИЯ (ЕДИНЫЙ ИСТОЧНИК ДАННЫХ ДЛЯ ВСЕХ ЭКРАНОВ)
+        // =========================================================================
+        const state = {
+            lang: 'ru',              // 'ru' | 'en'
+            viewMode: 'single',      // 'single' | 'collage'
+            currentScreen: 'main',   // 'main' | 'controls' | 'graphics' | 'hud'
+            customBgUrl: 'bg.jpg',
+            isLaunching: false,
+            launchStage: '',
+            launchPercent: 0,
+            logCopied: false,
+            hudPreset: 'race',       // 'race' | 'menu'
+            selectedHudId: 'gas',
+            showAtlasDrawer: false,
+            controls: {
+                device: 'touch',       // 'touch' | 'gamepad'
+                steering: 'buttons',   // 'buttons' | 'stick' | 'gyro'
+                deadzone: 8,
+                sensitivity: 100,
+                hudOpacity: 88,
+                hudSize: 105,
+                autoGas: false,
+                vibration: true,
+                raceLayout: JSON.parse(JSON.stringify(defaultRaceLayout)),
+                menuLayout: JSON.parse(JSON.stringify(defaultJunkyardMenuLayout))
+            },
+            graphics: {
+                gmem: true,             // true = TU_DEBUG=startup,nocb (Adreno), false = TU_DEBUG=startup,nocb,sysmem (MTK)
+                resolution: '720p',     // '540p' | '720p' | '1080p'
+                fpsLimit: 'unlimited',  // '30' | '60' | 'unlimited' (120)
+                anisotropic: '4x',      // 'off' | '2x' | '4x' | '8x' | '16x'
+                drawDistance: 'high',   // 'low' (DM_BPR_LOD=1) | 'high'
+                vulkanDriver: 'turnip', // 'turnip' | 'system'
+                shaderCache: true,
+                dmVkNocull: true,
+                fg: 'off',              // 'off' | '2' | '3' | '4' | 'auto' (DM_VK_FG, ZeroFG frame generation)
+                fgMode: 'balanced',     // 'balanced' (ReallyZero) | 'quality' (Zero) (DM_VK_FG_MODE)
+                fgTier: '1'             // '0' | '1' | '2' (DM_VK_FG_TIER)
+            }
+        };
+
+        // =========================================================================
+        // 5. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ТЕЛЕМЕТРИИ И ОБЩИХ ЭЛЕМЕНТОВ ИНТЕРФЕЙСА
+        // =========================================================================
+        function getTelemetrySummary() {
+            const g = state.graphics;
+            const c = state.controls;
+            const steerLabels = {
+                buttons: t('buttons'),
+                stick: t('stick'),
+                gyro: t('gyro')
+            };
+            const inputLabel = c.device === 'gamepad' ? t('gamepad') : (steerLabels[c.steering] || t('buttons'));
+            const fpsLabel = g.fpsLimit === 'unlimited' ? '120 FPS' : `${g.fpsLimit} FPS`;
+            const gmemLabel = g.gmem ? 'GMEM' : 'Sysmem';
+            const drvLabel = g.vulkanDriver === 'turnip' ? 'Turnip' : 'System VK';
+            return `${g.resolution} • ${fpsLabel} • ${gmemLabel} • ${drvLabel} • ${inputLabel}`;
+        }
+
+        function renderSettingsHeader(activeTab) {
+            const tabs = [
+                { id: 'controls', label: t('tabControls'), accent: 'blue' },
+                { id: 'graphics', label: t('tabGraphics'), accent: 'cyan' }
+            ];
+
+            return `
+                <div class="flex flex-col gap-2 flex-shrink-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            ${tabs.map(tab => {
+                                const isActive = activeTab === tab.id;
+                                const activeStyle = tab.accent === 'cyan'
+                                    ? 'bg-[#0284c7] text-white border-[#7dd3fc] shadow-[0_4px_14px_rgba(2,132,199,0.38)]'
+                                    : 'bg-[#0077ff] text-white border-[#93c5fd] shadow-[0_4px_14px_rgba(0,119,255,0.38)]';
+                                return `
+                                    <button type="button" onclick="navigateTo('${tab.id}')"
+                                        class="bp-tap-target px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider border rounded cursor-pointer ${isActive
+                                            ? activeStyle
+                                            : 'bg-white/5 hover:bg-white/12 text-slate-300 hover:text-white border-white/15'}">
+                                        ${tab.label}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="toggleLanguage()"
+                                class="bp-tap-target px-2.5 py-1.5 bg-white/8 hover:bg-white/16 border border-white/20 rounded font-mono text-[11px] font-bold text-slate-200 hover:text-white cursor-pointer">
+                                ${state.lang === 'ru' ? 'RU / EN' : 'EN / RU'}
+                            </button>
+
+                            <button type="button" onclick="navigateTo('main')"
+                                class="bp-tap-target px-3.5 py-1.5 bg-white/10 hover:bg-[#0077ff] border border-white/25 rounded text-[11px] font-extrabold uppercase tracking-wider text-white cursor-pointer">
+                                ${t('toMain')}
+                            </button>
+                        </div>
+                    </div>
+                    <div class="burnout-lightbar"></div>
+                </div>
+            `;
+        }
+
+        function renderSettingRow(label, controlHtml) {
+            return `
+                <div class="bp-glass-row px-3 py-1.5 flex items-center justify-between gap-2 min-h-[38px]">
+                    <span class="text-xs font-bold text-slate-100 truncate">${label}</span>
+                    <div class="flex-shrink-0">${controlHtml}</div>
+                </div>
+            `;
+        }
+
+        function renderAngledSelector(options, currentValue, callbackName, accentTheme = 'blue') {
+            const activeBg = accentTheme === 'cyan'
+                ? 'bg-[#0284c7] text-white border-[#7dd3fc]'
+                : 'bg-[#0077ff] text-white border-[#93c5fd]';
+
+            return `
+                <div class="inline-flex items-center gap-1">
+                    ${options.map(opt => {
+                        const isActive = String(currentValue) === String(opt.id);
+                        return `
+                            <button type="button" onclick="${callbackName}('${opt.id}')"
+                                class="bp-tap-target px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide border rounded cursor-pointer whitespace-nowrap ${isActive
+                                    ? activeBg
+                                    : 'bg-black/35 hover:bg-white/12 text-slate-300 hover:text-white border-white/15'}">
+                                ${opt.label}
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 6. ЭКРАН 1 — ГЛАВНЫЙ ЭКРАН (BURNOUT PARADISE REMASTERED)
+        // =========================================================================
+        function renderMainScreen() {
+            const animClass = state.animateScreen ? 'bp-screen-enter' : '';
+            return `
+                <div class="device-screen">
+                    ${renderWallpaperLayers()}
+
+                    <!-- Оверлей запуска конвейера Vulkan / nx2android -->
+                    ${state.isLaunching ? `
+                        <div class="absolute inset-0 z-30 bg-[#080a0f]/75 backdrop-blur-md flex items-center justify-center p-4">
+                            <div class="bp-glass-panel bp-panel-enter w-full max-w-md p-5 space-y-3.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-extrabold uppercase tracking-widest text-white">${t('launchTitle')}</span>
+                                    <button type="button" onclick="cancelLaunch()"
+                                        class="bp-tap-target px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded text-[11px] font-bold text-slate-200 cursor-pointer">
+                                        ${t('cancel')}
+                                    </button>
+                                </div>
+                                <div class="burnout-lightbar"></div>
+                                <div class="space-y-1.5">
+                                    <div class="flex justify-between text-xs font-semibold">
+                                        <span class="text-slate-200">${state.launchStage}</span>
+                                        <span class="font-mono text-[#60a5fa]">${state.launchPercent}%</span>
+                                    </div>
+                                    <div class="w-full h-2 bg-black/60 border border-white/15 rounded overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-[#0066ff] to-[#38bdf8] transition-all duration-300"
+                                            style="width: ${state.launchPercent}%"></div>
+                                    </div>
+                                </div>
+                                <div class="font-mono text-[11px] text-slate-200 bg-black/45 border border-white/10 rounded px-3 py-2">
+                                    ${getTelemetrySummary()} • ${state.graphics.vulkanDriver === 'turnip' ? 'Turnip' : t('system')}
+                                </div>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <!-- Контент главного экрана -->
+                    <div class="relative z-10 flex-1 h-full flex flex-col justify-between p-4 sm:p-5 ${animClass}">
+                        <!-- Верхняя строка: Фирменный заголовок Burnout Paradise Remastered + телеметрия -->
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="select-none">
+                                <div class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.28em] text-slate-200 bp-title-shadow">
+                                    BURNOUT™
+                                </div>
+                                <div class="flex items-center gap-2 mt-0.5">
+                                    <span class="text-xl sm:text-[26px] font-black uppercase italic tracking-tight text-white leading-none bp-title-shadow">
+                                        PARADISE
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded bg-[#0077ff]/90 border border-[#7dd3fc]/60 text-[10px] sm:text-[11px] font-black uppercase tracking-[0.18em] text-white shadow-[0_2px_12px_rgba(0,119,255,0.5)]">
+                                        REMASTERED
+                                    </span>
+                                </div>
+                                <div class="burnout-lightbar w-44 sm:w-56 mt-2"></div>
+                            </div>
+
+                            <!-- Компактная плашка текущей конфигурации и кнопка языка в правом верхнем углу -->
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="navigateTo('graphics')" title="${t('openSettingsTitle')}"
+                                    class="bp-telemetry-pill px-3 py-1.5 hidden sm:flex items-center gap-2 hover:border-[#38bdf8]/60 transition-colors cursor-pointer">
+                                    <span class="w-2 h-2 rounded-full bg-[#38bdf8] shadow-[0_0_8px_#38bdf8]"></span>
+                                    <span class="font-mono text-[11px] font-bold text-white whitespace-nowrap">${getTelemetrySummary()}</span>
+                                </button>
+
+                                <button type="button" onclick="toggleLanguage()" title="Сменить язык / Switch language"
+                                    class="bp-btn-glass px-3 py-1.5 flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                                    <svg class="w-3.5 h-3.5 text-[#38bdf8] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+                                    </svg>
+                                    <span class="font-mono text-[11px] font-extrabold text-white">${state.lang === 'ru' ? 'RU' : 'EN'}</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Нижний левый ряд кнопок -->
+                        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                            <!-- ИГРАТЬ (фирменная синяя кнопка) -->
+                            <button type="button" onclick="startGameLaunch()"
+                                class="bp-btn-play px-5 sm:px-6 h-10 sm:h-11 flex items-center gap-2.5 cursor-pointer whitespace-nowrap">
+                                <svg class="w-4 h-4 text-white fill-current flex-shrink-0" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                <span class="text-xs sm:text-sm font-black uppercase tracking-wider text-white">${t('play')}</span>
+                            </button>
+
+                            <!-- НАСТРОЙКИ -->
+                            <button type="button" onclick="navigateTo('controls')"
+                                class="bp-btn-glass px-4 sm:px-5 h-10 sm:h-11 flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                                <svg class="w-4 h-4 text-[#38bdf8] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                <span class="text-xs sm:text-[13px] font-extrabold uppercase tracking-wider text-white">${t('settings')}</span>
+                            </button>
+
+                            <!-- Единая кнопка СКАЧАТЬ ЛОГ -->
+                            <button type="button" onclick="downloadDiagnosticLog()"
+                                class="bp-btn-glass px-4 h-10 sm:h-11 flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                                <svg class="w-4 h-4 text-[#60a5fa] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+                                </svg>
+                                <span class="text-xs sm:text-[13px] font-extrabold uppercase tracking-wider text-white">${t('downloadLog')}</span>
+                            </button>
+
+                            <!-- Кнопка на GitHub @andrlshk -->
+                            <a href="https://github.com/andrlshk" target="_blank" rel="noopener noreferrer" onclick="if(window.AndroidBridge&&AndroidBridge.openUrl){event.preventDefault();AndroidBridge.openUrl(this.href);}"
+                                class="bp-btn-glass px-4 h-10 sm:h-11 flex items-center gap-2 cursor-pointer whitespace-nowrap no-underline">
+                                <svg class="w-4 h-4 text-slate-200 fill-current flex-shrink-0" viewBox="0 0 24 24">
+                                    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                                </svg>
+                                <span class="font-mono text-xs sm:text-[13px] font-bold text-white">@andrlshk</span>
+                            </a>
+                        </div>
+
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 7. ЭКРАН 2 — НАСТРОЙКИ: УПРАВЛЕНИЕ
+        // =========================================================================
+        function renderControlsScreen() {
+            const c = state.controls;
+            const animClass = state.animateScreen ? 'bp-panel-enter' : '';
+
+            return `
+                <div class="device-screen">
+                    ${renderWallpaperLayers()}
+
+                    <div class="relative z-10 flex-1 min-h-0 p-3 sm:p-4 flex flex-col">
+                        <div class="bp-glass-panel ${animClass} flex-1 min-h-0 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 overflow-hidden">
+                            ${renderSettingsHeader('controls')}
+
+                            <div class="flex-1 min-h-0 overflow-y-auto bp-scroll grid grid-cols-1 md:grid-cols-2 gap-x-3 gap-y-2 content-center">
+                                
+                                <!-- Левая колонка -->
+                                <div class="flex flex-col gap-2">
+                                    ${renderSettingRow(t('device'), renderAngledSelector([
+                                        { id: 'touch',   label: t('touch') },
+                                        { id: 'gamepad', label: t('gamepad') }
+                                    ], c.device, 'setControlDevice', 'ice'))}
+
+                                    ${renderSettingRow(t('steerType'), renderAngledSelector([
+                                        { id: 'buttons', label: t('buttons') },
+                                        { id: 'stick',   label: t('stick') },
+                                        { id: 'gyro',    label: t('gyro') }
+                                    ], c.steering, 'setControlSteering', 'boost'))}
+
+                                    ${renderSettingRow(t('hudLayout'), `
+                                        <button type="button" onclick="navigateTo('hud')"
+                                            class="bp-tap-target px-3.5 py-1 bg-[#0077ff] hover:bg-[#1a8cff] rounded text-white text-[11px] font-extrabold uppercase tracking-wider cursor-pointer shadow-[0_2px_10px_rgba(0,119,255,0.4)]">
+                                            ${t('configure')}
+                                        </button>
+                                    `)}
+
+                                    ${renderSettingRow(t('deadzone'), `
+                                        <div class="flex items-center gap-2.5">
+                                            <div class="w-24 sm:w-28">
+                                                <input type="range" min="0" max="30" value="${c.deadzone}"
+                                                    oninput="updateSliderLive('deadzone', this.value)"
+                                                    onchange="renderApp()"
+                                                    class="bp-slider">
+                                            </div>
+                                            <span data-val-deadzone class="font-mono text-xs font-bold text-[#4dd4ff] w-9 text-right">${c.deadzone}%</span>
+                                        </div>
+                                    `)}
+
+                                    ${renderSettingRow(t('sensitivity'), `
+                                        <div class="flex items-center gap-2.5">
+                                            <div class="w-24 sm:w-28">
+                                                <input type="range" min="50" max="150" value="${c.sensitivity}"
+                                                    oninput="updateSliderLive('sensitivity', this.value)"
+                                                    onchange="renderApp()"
+                                                    class="bp-slider">
+                                            </div>
+                                            <span data-val-sensitivity class="font-mono text-xs font-bold text-[#4dd4ff] w-10 text-right">${c.sensitivity}%</span>
+                                        </div>
+                                    `)}
+                                </div>
+
+                                <!-- Правая колонка -->
+                                <div class="flex flex-col gap-2">
+                                    ${renderSettingRow(t('hudOpacity'), `
+                                        <div class="flex items-center gap-2.5">
+                                            <div class="w-24 sm:w-28">
+                                                <input type="range" min="20" max="100" value="${c.hudOpacity}"
+                                                    oninput="updateSliderLive('hudOpacity', this.value)"
+                                                    onchange="renderApp()"
+                                                    class="bp-slider">
+                                            </div>
+                                            <span data-val-hudOpacity class="font-mono text-xs font-bold text-[#4dd4ff] w-10 text-right">${c.hudOpacity}%</span>
+                                        </div>
+                                    `)}
+
+                                    ${renderSettingRow(t('hudSize'), `
+                                        <div class="flex items-center gap-2.5">
+                                            <div class="w-24 sm:w-28">
+                                                <input type="range" min="50" max="200" value="${c.hudSize}"
+                                                    oninput="updateSliderLive('hudSize', this.value)"
+                                                    onchange="renderApp()"
+                                                    class="bp-slider">
+                                            </div>
+                                            <span data-val-hudSize class="font-mono text-xs font-bold text-[#38bdf8] w-11 text-right">${c.hudSize}%</span>
+                                        </div>
+                                    `)}
+
+                                    ${renderSettingRow(t('autoGas'), renderAngledSelector([
+                                        { id: 'off', label: t('off') },
+                                        { id: 'on',  label: t('on') }
+                                    ], c.autoGas ? 'on' : 'off', 'setControlAutoGas', 'boost'))}
+
+                                    ${renderSettingRow(t('vibration'), renderAngledSelector([
+                                        { id: 'on',  label: t('on') },
+                                        { id: 'off', label: t('off') }
+                                    ], c.vibration ? 'on' : 'off', 'setControlVibration', 'ice'))}
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 8. ЭКРАН 3 — НАСТРОЙКИ: ГРАФИКА
+        // =========================================================================
+        function renderGraphicsScreen() {
+            const g = state.graphics;
+            const animClass = state.animateScreen ? 'screen-enter' : '';
+            const gmemLabel = state.lang === 'ru' ? 'GMEM (Память тайлов)' : 'GMEM (Tile Memory)';
+            const gmemOnLabel = state.lang === 'ru' ? 'Вкл (Adreno)' : 'On (Adreno)';
+            const gmemOffLabel = state.lang === 'ru' ? 'Выкл (MTK)' : 'Off (MTK)';
+            return `
+                <div class="device-screen">
+                    ${renderWallpaperLayers()}
+
+                    <div class="relative z-10 flex-1 min-h-0 p-3 sm:p-4 flex flex-col">
+                        <div class="bp-glass-panel ${animClass} flex-1 min-h-0 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 overflow-hidden">
+                            ${renderSettingsHeader('graphics')}
+
+                            <div class="flex-1 min-h-0 overflow-y-auto bp-scroll grid grid-cols-1 md:grid-cols-2 gap-x-3 gap-y-2 content-center">
+                                <!-- Левая колонка -->
+                                <div class="flex flex-col gap-2">
+                                    ${renderSettingRow(gmemLabel, renderAngledSelector([
+                                        { id: 'on',  label: gmemOnLabel },
+                                        { id: 'off', label: gmemOffLabel }
+                                    ], g.gmem ? 'on' : 'off', 'setGfxGmem', 'boost'))}
+
+                                    ${renderSettingRow(t('resolution'), renderAngledSelector([
+                                        { id: '540p',  label: '540p' },
+                                        { id: '720p',  label: '720p' },
+                                        { id: '1080p', label: '1080p' }
+                                    ], g.resolution, 'setGfxResolution', 'ice'))}
+
+                                    ${renderSettingRow(t('fpsLimit'), renderAngledSelector([
+                                        { id: '30',        label: '30' },
+                                        { id: '60',        label: '60' },
+                                        { id: 'unlimited', label: '120' }
+                                    ], g.fpsLimit, 'setGfxFps', 'boost'))}
+
+                                    ${renderSettingRow(t('aniso'), renderAngledSelector([
+                                        { id: 'off', label: t('off') },
+                                        { id: '2x',  label: '2x' },
+                                        { id: '4x',  label: '4x' },
+                                        { id: '8x',  label: '8x' },
+                                        { id: '16x', label: '16x' }
+                                    ], g.anisotropic, 'setGfxAniso', 'ice'))}
+
+                                    ${renderSettingRow(t('fg'), renderAngledSelector([
+                                        { id: 'off',  label: t('off') },
+                                        { id: '2',    label: '2x' },
+                                        { id: '3',    label: '3x' },
+                                        { id: '4',    label: '4x' },
+                                        { id: 'auto', label: t('fgAuto') }
+                                    ], g.fg, 'setGfxFg', 'boost'))}
+
+                                    ${renderSettingRow(t('fgMode'), renderAngledSelector([
+                                        { id: 'balanced', label: t('balanced') },
+                                        { id: 'quality',  label: t('quality') }
+                                    ], g.fgMode, 'setGfxFgMode', 'ice'))}
+
+                                    ${renderSettingRow(t('fgTier'), renderAngledSelector([
+                                        { id: '0', label: t('fgLow') },
+                                        { id: '1', label: t('fgMid') },
+                                        { id: '2', label: t('fgHigh') }
+                                    ], g.fgTier, 'setGfxFgTier', 'boost'))}
+                                </div>
+
+                                <!-- Правая колонка -->
+                                <div class="flex flex-col gap-2">
+                                    <div class="px-3 py-1.5 rounded bg-white/5 border border-white/10 text-[11px] text-slate-300 flex items-center justify-between gap-2">
+                                        <span class="truncate" title="Auto-detected Hardware">${(window.__hwInfo && (window.__hwInfo.socModel || window.__hwInfo.gpuRenderer)) ? ((window.__hwInfo.socModel || 'CPU') + ' • ' + (window.__hwInfo.gpuRenderer || 'GPU')) : 'Snapdragon / MTK Auto'}</span>
+                                        <span class="shrink-0 font-bold text-cyan-300">${(window.__hwInfo && window.__hwInfo.gpuProfile === 'mali_mtk') ? 'MTK/Mali' : (g.vulkanDriver === 'turnip' ? 'Adreno Turnip' : 'System VK')}</span>
+                                    </div>
+                                    ${renderSettingRow(t('drawDistance'), renderAngledSelector([
+                                        { id: 'low',  label: t('lowF') },
+                                        { id: 'high', label: t('highF') }
+                                    ], g.drawDistance, 'setGfxDistance', 'ice'))}
+
+                                    ${renderSettingRow(t('vulkanDriver'), renderAngledSelector([
+                                        { id: 'turnip', label: 'Turnip' },
+                                        { id: 'system', label: t('system') }
+                                    ], g.vulkanDriver, 'setGfxVulkan', 'boost'))}
+
+                                    ${renderSettingRow(t('shaderCache'), renderAngledSelector([
+                                        { id: 'on',  label: t('on') },
+                                        { id: 'off', label: t('off') }
+                                    ], g.shaderCache ? 'on' : 'off', 'setGfxShaderCache', 'ice'))}
+
+                                    ${renderSettingRow('DM_VK_NOCULL', renderAngledSelector([
+                                        { id: 'on',  label: t('on') },
+                                        { id: 'off', label: t('off') }
+                                    ], g.dmVkNocull ? 'on' : 'off', 'setGfxDmVkNocull', 'boost'))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 9. ЭКРАН 4 — РЕДАКТОР РАСПОЛОЖЕНИЯ КНОПОК HUD И АТЛАС (36 КНОПОК)
+        // =========================================================================
+        function getActiveHudMap() {
+            return state.hudPreset === 'menu'
+                ? state.controls.menuLayout
+                : state.controls.raceLayout;
+        }
+
+        function getAdaptiveScreenScale() {
+            const container = document.getElementById('workspaceContainer');
+            const w = container ? container.clientWidth : window.innerWidth;
+            const refW = state.viewMode === 'collage' ? 680 : 1080;
+            return Math.max(0.55, Math.min(1.25, w / refW));
+        }
+
+        function computeHudNodePx(btn) {
+            const globalMult = state.controls.hudSize / 100;
+            const nodeMult = btn.scale || 1;
+            const adaptiveFactor = getAdaptiveScreenScale();
+            return Math.max(28, Math.round(btn.baseSize * nodeMult * globalMult * adaptiveFactor));
+        }
+
+        function renderHudEditorScreen() {
+            const c = state.controls;
+            const isRace = state.hudPreset === 'race';
+            const layoutMap = isRace ? c.raceLayout : c.menuLayout;
+            const defaultKey = isRace ? 'gas' : 'actA';
+            const activeNode = layoutMap[state.selectedHudId] || layoutMap[defaultKey];
+            const nodeScalePct = Math.round((activeNode.scale || 1) * 100);
+            const opacityVal = Math.max(0.2, c.hudOpacity / 100);
+            const totalAtlasCount = hudAtlasCategories.reduce((sum, cat) => sum + cat.buttons.length, 0);
+            const animClass = state.animateScreen ? 'bp-screen-enter' : '';
+
+            const visibleButtons = Object.values(layoutMap).filter(btn => {
+                if (!isRace) return true;
+                if (btn.group === 'common') return true;
+                return btn.group === c.steering;
+            });
+
+            return `
+                <div class="device-screen ${animClass}" style="background: #0b0d12;">
+                    <div class="absolute inset-0 pointer-events-none opacity-30"
+                        style="background-image: linear-gradient(to right, rgba(255,255,255,0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.14) 1px, transparent 1px); background-size: 32px 32px;">
+                    </div>
+
+                    <!-- Верхняя панель инструментов редактора HUD -->
+                    <div class="relative z-20 px-3 pt-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            ${renderAngledSelector([
+                                { id: 'race', label: t('presetRace') },
+                                { id: 'menu', label: t('presetMenu') }
+                            ], state.hudPreset, 'setHudPreset', 'boost')}
+
+                            <!-- Масштаб выбранной кнопки (50% - 200%) -->
+                            <div class="bp-telemetry-pill px-2.5 py-1 flex items-center gap-2">
+                                <span data-hud-active-label class="text-[11px] font-bold text-white whitespace-nowrap">${getHudNodeLabel(activeNode)}</span>
+                                <div class="w-16 sm:w-24">
+                                    <input type="range" min="50" max="200" value="${nodeScalePct}"
+                                        oninput="updateSingleHudScale(this.value)"
+                                        onchange="renderApp()"
+                                        class="bp-slider">
+                                </div>
+                                <span data-hud-active-pct class="font-mono text-[10.5px] font-bold text-[#38bdf8] w-10 text-right">${nodeScalePct}%</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="resetHudLayout()"
+                                class="bp-btn-glass px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-200 hover:text-white cursor-pointer">
+                                ${t('reset')}
+                            </button>
+
+                            <button type="button" onclick="toggleAtlasDrawer()"
+                                class="bp-tap-target px-3 py-1 rounded text-[11px] font-extrabold uppercase tracking-wider cursor-pointer ${state.showAtlasDrawer
+                                    ? 'bg-[#0055cc] text-white'
+                                    : 'bg-[#0077ff] hover:bg-[#1a8cff] text-white'}">
+                                ${t('atlasBtn')} (${totalAtlasCount})
+                            </button>
+
+                            <button type="button" onclick="navigateTo('controls')"
+                                class="bp-btn-glass px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white cursor-pointer">
+                                ${t('back')}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Выдвижная панель АТЛАСА КНОПОК (36 кнопок с экспортом PNG/SVG) -->
+                    ${state.showAtlasDrawer ? `
+                        <div class="bp-panel-enter absolute inset-x-3 top-12 bottom-3 z-30 bp-glass-panel p-3.5 flex flex-col overflow-hidden">
+                            <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/15 flex-shrink-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-1.5 h-4 rounded-sm bg-gradient-to-b from-[#0077ff] to-[#38bdf8]"></span>
+                                    <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">${t('atlasBtn')} (${totalAtlasCount})</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="exportFullAtlasPng()"
+                                        class="px-3 py-1 bg-[#0077ff] hover:bg-[#1a8cff] rounded text-white text-[11px] font-bold uppercase tracking-wider cursor-pointer">
+                                        ${t('exportAtlasPng')}
+                                    </button>
+                                    <button type="button" onclick="toggleAtlasDrawer(false)"
+                                        class="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded text-white text-xs font-bold cursor-pointer">
+                                        ✕
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="flex-1 min-h-0 overflow-y-auto bp-scroll pr-1 space-y-3">
+                                ${hudAtlasCategories.map(cat => `
+                                    <div class="space-y-1.5">
+                                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#4dd4ff]">${cat.title}</div>
+                                        <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
+                                            ${cat.buttons.map(b => `
+                                                <div class="bp-glass-row p-1.5 flex flex-col items-center justify-between gap-1">
+                                                    <div class="w-12 h-12 flex items-center justify-center [&>svg]:w-12 [&>svg]:h-12">
+                                                        ${renderHudButtonSvg(b.icon, 48)}
+                                                    </div>
+                                                    <div class="text-[9.5px] font-semibold text-slate-200 text-center truncate w-full">${b.name}</div>
+                                                    <div class="grid grid-cols-2 gap-1 w-full">
+                                                        <button type="button" onclick="exportSingleHudButton('${b.id}', 'png')"
+                                                            class="py-0.5 rounded bg-white/10 hover:bg-[#0077ff] text-[9px] font-mono font-bold text-white cursor-pointer">
+                                                            PNG
+                                                        </button>
+                                                        <button type="button" onclick="exportSingleHudButton('${b.id}', 'svg')"
+                                                            class="py-0.5 rounded bg-white/10 hover:bg-[#0284c7] text-[9px] font-mono font-bold text-white cursor-pointer">
+                                                            SVG
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <!-- Интерактивный холст перетаскивания кнопок HUD -->
+                    <div class="hud-dropzone relative z-10 flex-1 min-h-0 overflow-hidden">
+                        
+                        <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 pointer-events-none bp-telemetry-pill px-3.5 py-1 flex items-center gap-2.5">
+                            <span data-hud-coords class="font-mono text-[10.5px] font-bold text-slate-100">
+                                ${getHudNodeLabel(activeNode)} • X:${activeNode.x}% Y:${activeNode.y}% • ${nodeScalePct}%
+                            </span>
+                        </div>
+
+                        ${visibleButtons.map(btn => {
+                            const selected = btn.id === activeNode.id;
+                            const px = computeHudNodePx(btn);
+                            return `
+                                <div data-hud-node="${btn.id}"
+                                     onmousedown="startHudDrag(event, '${btn.id}')"
+                                     ontouchstart="startHudDrag(event, '${btn.id}')"
+                                     style="left: ${btn.x}%; top: ${btn.y}%; width: ${px}px; height: ${px}px; opacity: ${opacityVal}; transform: translate(-50%, -50%);"
+                                     class="hud-node absolute flex items-center justify-center cursor-grab active:cursor-grabbing ${selected ? 'z-20 drop-shadow-[0_0_12px_rgba(255,255,255,0.9)]' : 'z-10'}">
+                                    <div class="w-full h-full pointer-events-none [&>svg]:w-full [&>svg]:h-full">
+                                        ${renderHudButtonSvg(btn.icon, px)}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 10. РЕНДЕР ПРИЛОЖЕНИЯ (РЕЖИМ «ЛАУНЧЕР» ИЛИ «КОЛЛАЖ ЭКРАНОВ» 2×2)
+        // =========================================================================
+        function renderApp() {
+            scheduleSyncToAndroid();
+            const container = document.getElementById('workspaceContainer');
+            const btnSingle = document.getElementById('btnViewSingle');
+            const btnCollage = document.getElementById('btnViewCollage');
+
+            const activeTabClass = 'bg-gradient-to-r from-[#0066ff] to-[#00a8ff] text-white';
+            const inactiveTabClass = 'text-slate-300 hover:text-white hover:bg-white/10';
+
+            if (state.viewMode === 'collage') {
+                container.className = 'w-full max-w-[1640px] my-auto flex-1 grid grid-cols-1 xl:grid-cols-2 gap-4';
+                btnCollage.className = `px-3.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer rounded ${activeTabClass}`;
+                btnSingle.className = `px-3.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer rounded ${inactiveTabClass}`;
+
+                const cards = [
+                    { key: 'main',     label: '01 / ГЛАВНЫЙ ЭКРАН',    html: renderMainScreen() },
+                    { key: 'controls', label: '02 / УПРАВЛЕНИЕ',       html: renderControlsScreen() },
+                    { key: 'graphics', label: '03 / ГРАФИКА',          html: renderGraphicsScreen() },
+                    { key: 'hud',      label: '04 / РЕДАКТОР HUD',     html: renderHudEditorScreen() }
+                ];
+
+                container.innerHTML = cards.map(c => `
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between px-1">
+                            <span class="font-mono text-[11px] font-bold tracking-wider text-slate-300">${c.label}</span>
+                            <button type="button" onclick="openSingleFromCollage('${c.key}')"
+                                class="text-[11px] font-bold text-[#4dd4ff] hover:text-white cursor-pointer">
+                                Открыть ↗
+                            </button>
+                        </div>
+                        <div class="device-frame">
+                            ${c.html}
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                container.className = 'w-full max-w-[1160px] my-auto flex-1 flex flex-col justify-center';
+                btnSingle.className = `px-3.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer rounded ${activeTabClass}`;
+                btnCollage.className = `px-3.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer rounded ${inactiveTabClass}`;
+
+                let screenMarkup = '';
+                if (state.currentScreen === 'main') screenMarkup = renderMainScreen();
+                else if (state.currentScreen === 'controls') screenMarkup = renderControlsScreen();
+                else if (state.currentScreen === 'graphics') screenMarkup = renderGraphicsScreen();
+                else screenMarkup = renderHudEditorScreen();
+
+                container.innerHTML = `
+                    <div class="device-frame">
+                        ${screenMarkup}
+                    </div>
+                `;
+            }
+        }
+
+        // =========================================================================
+        // 11. ДИАГНОСТИЧЕСКИЙ ЛОГ NX2ANDROID И ЭКСПОРТ КНОПОК PNG / SVG
+        // =========================================================================
+        function generateDiagnosticLog() {
+            const g = state.graphics;
+            const c = state.controls;
+            const rl = c.raceLayout;
+            const ts = new Date().toISOString().replace('T', ' ').slice(0, 19);
+
+            return `[${ts}] [INFO]  nx2android Launcher — Burnout Paradise Remastered
+[${ts}] [SYS]   Platform=Android_ARM64 | Aspect=20:9_Landscape | Wallpaper=${state.customBgUrl ? 'Custom_User_Image' : 'Default_Paradise_Sunset'}
+[${ts}] [ENV]   DM_VK_NOCULL=${g.dmVkNocull ? '1' : '0'} | VK_ICD_FILENAMES=${g.vulkanDriver === 'turnip' ? 'turnip_icd.aarch64.json' : 'system_vulkan'}
+[${ts}] [VK]    Vulkan=1.3 | Driver=${g.vulkanDriver === 'turnip' ? 'Turnip_Adreno' : 'System_Vulkan'} | ShaderCache=${g.shaderCache ? 'On' : 'Off'}
+[${ts}] [GFX]   Resolution=${g.resolution} | AMD_FSR_1.0=${g.fsr} | FSR_Sharpness=${(g.fsrSharpness / 100).toFixed(1)} | FPS_Limit=${g.fpsLimit}
+[${ts}] [GFX]   DynamicShadows=${g.shadows} | Anisotropic=${g.anisotropic} | AntiAliasing=${g.aa} | Reflections=${g.reflections} | WorldDetail=${g.drawDistance}
+[${ts}] [FG]    DM_VK_FG=${g.fg} | Engine=${g.fgMode} | Tier=${g.fgTier}
+[${ts}] [INPUT] Device=${c.device} | Steering=${c.steering} | Deadzone=${c.deadzone}% | Sensitivity=${c.sensitivity}% | AutoGas=${c.autoGas ? 'On' : 'Off'} | Vibration=${c.vibration ? 'On' : 'Off'}
+[${ts}] [HUD]   Opacity=${c.hudOpacity}% | Size=${c.hudSize}% | Gas=(${rl.gas.x}%,${rl.gas.y}%) Brake=(${rl.brake.x}%,${rl.brake.y}%) Boost=(${rl.boost.x}%,${rl.boost.y}%) Showtime=(${rl.showtime.x}%,${rl.showtime.y}%)`;
+        }
+
+        function showFacetedToast(title, detail, accent = 'ice') {
+            const stack = document.getElementById('toastContainer');
+            const barColor = accent === 'boost' ? 'bg-[#0077ff]' : accent === 'confirm' ? 'bg-emerald-500' : 'bg-[#38bdf8]';
+            const el = document.createElement('div');
+            el.className = 'bp-glass-panel pointer-events-auto transition-all duration-200 px-3.5 py-2.5 flex items-center gap-2.5';
+            el.innerHTML = `
+                <span class="w-1.5 h-7 rounded-sm ${barColor} flex-shrink-0"></span>
+                <div>
+                    <div class="text-xs font-extrabold uppercase tracking-wide text-white">${title}</div>
+                    <div class="font-mono text-[10.5px] text-slate-300 mt-0.5">${detail}</div>
+                </div>
+            `;
+            stack.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateX(10px)';
+                setTimeout(() => el.remove(), 220);
+            }, 2500);
+        }
+
+
+        // =========================================================================
+        // ANDROID BRIDGE INTEGRATION (org.nx2a.bpr)
+        // =========================================================================
+        function buildEnvText() {
+            const g = state.graphics;
+            const fpsPin = g.fpsLimit === '30' ? '30' : (g.fpsLimit === '60' ? '60' : '120');
+            const anisoMap = { 'off': '1.0', '2x': '2.0', '4x': '4.0', '8x': '8.0', '16x': '16.0' };
+            const anisoVal = anisoMap[g.anisotropic] || '4.0';
+            const dmLang = state.lang === 'ru' ? 'ru' : 'en-US';
+            const lines = [
+                '# Burnout Paradise Remastered — Native Android Runtime Config',
+                'DM_LANG=' + dmLang,
+                'DM_SHARED_FONT_EXT=/sdcard/Android/data/org.nx2a.bpr/files/nintendo_ext.ttf',
+                'DM_ROMFS=/sdcard/Games/BPR/RomFS',
+            ];
+            const hw = window.__hwInfo || {};
+            const isMali = (hw.gpuProfile === 'mali_mtk') || (g.vulkanDriver === 'system' && !g.gmem);
+            if (g.vulkanDriver === 'turnip') {
+                lines.push('DM_VK_DRIVER=libvulkan.purple.so');
+            }
+            lines.push(g.gmem ? 'TU_DEBUG=startup,nocb' : 'TU_DEBUG=startup,nocb,sysmem');
+            if (g.vulkanDriver === 'turnip') {
+                lines.push(
+                    'DM_VK_RP=1',
+                    'DM_VK_LRZ_TOUCH=0',
+                    'DM_VK_FDZ=0',
+                    'DM_VK_FLIP_FRONT=1',
+                    'DM_VK_UBWC=3',
+                    'DM_VK_SETSPLIT=1',
+                    'DM_VK_PRESENT=mailbox'
+                );
+            } else if (!isMali) {
+                lines.push(
+                    'DM_VK_RP=1',
+                    'DM_VK_LRZ_TOUCH=0',
+                    'DM_VK_FDZ=0',
+                    'DM_VK_FLIP_FRONT=1',
+                    'DM_VK_SETSPLIT=1',
+                    'DM_VK_PRESENT=mailbox'
+                );
+            } else {
+                lines.push('DM_VK_PRESENT=fifo');
+            }
+            lines.push(
+                'DM_NVN_ASYNC=1',
+                'DM_NVN_ACQ_REPLAYED=0',
+                'DM_PIN_REPLAY=big',
+                'DM_GPU_TURBO=1',
+                'DM_ADAPTIVE_FPS=0',
+                'DM_FPS_PIN=' + fpsPin
+            );
+            if (fpsPin === '120') {
+                lines.push('DM_BPR_120FPS=1');
+            }
+            lines.push(
+                'DM_VK_FIT=fill',
+                'DM_ULTRAWIDE=1',
+                'DM_OPMODE=' + (g.resolution === '1080p' ? '1' : '0')
+            );
+            if (g.resolution === '540p') {
+                lines.push('DM_RES=540p');
+            } else {
+                lines.push('DM_RES=720p');
+            }
+            if (g.drawDistance === 'low') {
+                lines.push('DM_BPR_LOD=1');
+            }
+            if (!g.shaderCache) {
+                lines.push('DM_VK_NOPCACHE=1');
+            }
+            lines.push(
+                'DM_VK_NOCULL=' + (g.dmVkNocull ? '1' : '0'),
+                'DM_VK_FG=' + g.fg,
+                'DM_VK_FG_MODE=' + g.fgMode,
+                'DM_VK_FG_TIER=' + g.fgTier,
+                'DM_VK_MT_REPLAY=0',
+                'DM_VK_CB_DRAWS=0',
+                'DM_VK_SUBMIT_SPLIT=0',
+                'DM_VK_ASYNC_PIPE=0',
+                'DM_VK_PACE=0',
+                'DM_WINDOW_FPS=120',
+                'DM_VK_PASS_TIMES=0',
+                'DM_VK_PROF_SLOW=0',
+                'DM_VK_FP16=0',
+                'DM_AUDIO_BURSTS=48',
+                'DM_VK_MAX_ANISO=' + anisoVal
+            );
+            return lines.join('\n') + '\n';
+        }
+
+        function buildSettingsText() {
+            const c = state.controls;
+            const g = state.graphics;
+            const overlay = c.device === 'touch' ? 1 : 0;
+            const rumble = c.vibration ? 1 : 0;
+            const docked = g.resolution === '1080p' ? 1 : 0;
+            const steer = c.steering === 'buttons' ? 0 : (c.steering === 'stick' ? 1 : 2);
+            const lines = [
+                'overlay=' + overlay,
+                'rumble=' + rumble,
+                'docked=' + docked,
+                'fps=1',
+                'opacity=' + c.hudOpacity,
+                'grid=0',
+                'steer=' + steer
+            ];
+            return lines.join('\n') + '\n';
+        }
+
+        function buildUiJson() {
+            const c = state.controls;
+            const toNativeBtn = (b, isMenu) => {
+                const sc = (c.hudSize / 100.0) * (b.scale || 1.0);
+                const base = b.baseSize || 64;
+                const w = Math.max(36, Math.min(160, Math.round(base * sc)));
+                const h = Math.max(36, Math.min(160, Math.round(base * sc)));
+                const x = Math.max(4, Math.min(96, Math.round(b.x)));
+                const y = Math.max(6, Math.min(94, Math.round(b.y)));
+                return {
+                    id: b.id,
+                    label: b.label || b.id,
+                    x: x,
+                    y: y,
+                    w: w,
+                    h: h,
+                    racer: !isMenu
+                };
+            };
+            const raceBtns = Object.values(c.raceLayout)
+                .filter(b => b.group === 'common' || b.group === c.steering)
+                .map(b => toNativeBtn(b, false));
+            const menuBtns = Object.values(c.menuLayout)
+                .map(b => toNativeBtn(b, true));
+            return JSON.stringify({
+                cop: raceBtns,
+                racer: raceBtns,
+                menu: menuBtns,
+                bprState: {
+                    schemaVersion: 2,
+                    lang: state.lang,
+                    controls: state.controls,
+                    graphics: state.graphics
+                }
+            });
+        }
+
+        function syncToAndroid() {
+            if (typeof AndroidBridge === 'undefined') return 'ok';
+            try {
+                return AndroidBridge.saveConfig(buildEnvText(), buildSettingsText(), buildUiJson());
+            } catch (e) {
+                return 'err:' + e;
+            }
+        }
+
+        function loadFromAndroid() {
+            if (typeof AndroidBridge === 'undefined') return;
+            try {
+                const stRaw = AndroidBridge.getStatus && AndroidBridge.getStatus();
+                let hwProfile = 'adreno_turnip';
+                if (stRaw) {
+                    const st = JSON.parse(stRaw);
+                    window.__hwInfo = st;
+                    if (st.gpuProfile) hwProfile = st.gpuProfile;
+                    if (st.storage === false && AndroidBridge.requestStoragePermission) {
+                        setTimeout(() => AndroidBridge.requestStoragePermission(), 400);
+                    }
+                }
+                const applyAutoHw = () => {
+                    if (state.graphics.autoProfile === false) return;
+                    if (hwProfile === 'mali_mtk') {
+                        state.graphics.vulkanDriver = 'system';
+                        state.graphics.gmem = false;
+                    } else if (hwProfile === 'adreno_sys' || hwProfile === 'system') {
+                        state.graphics.vulkanDriver = 'system';
+                        state.graphics.gmem = true;
+                    } else {
+                        state.graphics.vulkanDriver = 'turnip';
+                        state.graphics.gmem = true;
+                    }
+                };
+                applyAutoHw();
+                const cfgRaw = AndroidBridge.loadConfig && AndroidBridge.loadConfig();
+                if (!cfgRaw) return;
+                const cfg = JSON.parse(cfgRaw);
+                if (cfg.ui) {
+                    try {
+                        const parsedUi = JSON.parse(cfg.ui);
+                        if (parsedUi && parsedUi.bprState && parsedUi.bprState.schemaVersion === 2) {
+                            if (parsedUi.bprState.lang) {
+                                state.lang = parsedUi.bprState.lang;
+                            }
+                            if (parsedUi.bprState.controls) {
+                                const sc = parsedUi.bprState.controls;
+                                const savedRace = sc.raceLayout || {};
+                                const savedMenu = sc.menuLayout || {};
+                                Object.assign(state.controls, sc);
+                                const cleanRace = JSON.parse(JSON.stringify(defaultRaceLayout));
+                                for (const k of Object.keys(cleanRace)) {
+                                    if (savedRace[k]) Object.assign(cleanRace[k], savedRace[k]);
+                                }
+                                const cleanMenu = JSON.parse(JSON.stringify(defaultJunkyardMenuLayout));
+                                for (const k of Object.keys(cleanMenu)) {
+                                    if (savedMenu[k]) Object.assign(cleanMenu[k], savedMenu[k]);
+                                }
+                                state.controls.raceLayout = cleanRace;
+                                state.controls.menuLayout = cleanMenu;
+                            }
+                            if (parsedUi.bprState.graphics) {
+                                Object.assign(state.graphics, parsedUi.bprState.graphics);
+                                if (!['540p', '720p', '1080p'].includes(state.graphics.resolution)) {
+                                    state.graphics.resolution = '720p';
+                                }
+                                if (!['off', '2', '3', '4', 'auto'].includes(state.graphics.fg)) {
+                                    state.graphics.fg = 'off';
+                                }
+                                if (!['balanced', 'quality'].includes(state.graphics.fgMode)) {
+                                    state.graphics.fgMode = 'balanced';
+                                }
+                                state.graphics.fgTier = String(state.graphics.fgTier);
+                                if (!['0', '1', '2'].includes(state.graphics.fgTier)) {
+                                    state.graphics.fgTier = '1';
+                                }
+                                applyAutoHw();
+                            }
+                        }
+                    } catch (e) {}
+                }
+            } catch (e) {}
+        }
+
+        window.onAndroidBack = function() {
+            const logModal = document.getElementById('logModal');
+            if (logModal && !logModal.classList.contains('hidden')) {
+                toggleLogModal(false);
+                return;
+            }
+            if (state.showAtlasDrawer) {
+                toggleAtlasDrawer(false);
+                return;
+            }
+            if (state.isLaunching) {
+                cancelLaunch();
+                return;
+            }
+            if (state.currentScreen === 'hud') {
+                navigateTo('controls');
+                return;
+            }
+            if (state.currentScreen !== 'main') {
+                navigateTo('main');
+            }
+        };
+
+        let _syncTimer = null;
+        function scheduleSyncToAndroid() {
+            if (_syncTimer) clearTimeout(_syncTimer);
+            _syncTimer = setTimeout(syncToAndroid, 250);
+        }
+
+        function copyDiagnosticLog() {
+            const logPath = '/sdcard/Android/data/org.nx2a.bpr/files/log.txt';
+            if (typeof AndroidBridge !== 'undefined' && AndroidBridge.copyLog) {
+                const res = AndroidBridge.copyLog();
+                if (res && res.startsWith('ok:')) {
+                    state.logCopied = true;
+                    renderApp();
+                    const parts = res.split(':');
+                    showFacetedToast(t('logCopied'), parts[1] + ' lines • ' + logPath, 'confirm');
+                    setTimeout(() => {
+                        state.logCopied = false;
+                        renderApp();
+                    }, 2200);
+                } else {
+                    showFacetedToast('Log', (res ? res.replace('err:', '') : 'Launch game first') + ' • ' + logPath, 'ice');
+                }
+                return;
+            }
+            const logText = generateDiagnosticLog();
+            const ta = document.createElement('textarea');
+            ta.value = logText;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                state.logCopied = true;
+                renderApp();
+                showFacetedToast(t('logCopied'), getTelemetrySummary(), 'confirm');
+                setTimeout(() => {
+                    state.logCopied = false;
+                    renderApp();
+                }, 2200);
+            } catch (err) {
+                toggleLogModal(true);
+            }
+            document.body.removeChild(ta);
+        }
+
+        function downloadDiagnosticLog() {
+            const logPath = '/sdcard/Android/data/org.nx2a.bpr/files/log.txt';
+            if (typeof AndroidBridge !== 'undefined' && AndroidBridge.copyLog) {
+                const res = AndroidBridge.copyLog();
+                if (res && res.startsWith('ok:')) {
+                    const parts = res.split(':');
+                    showFacetedToast(t('logCopied'), parts[1] + ' lines • ' + logPath, 'confirm');
+                } else {
+                    showFacetedToast('Log', (res ? res.replace('err:', '') : 'Launch game first') + ' • ' + logPath, 'ice');
+                }
+                return;
+            }
+            const blob = new Blob([generateDiagnosticLog()], { type: 'text/plain;charset=utf-8' });
+            triggerDownload(blob, 'nx2android_bpr_runtime.log');
+            showFacetedToast(t('toastLogSaved'), 'nx2android_bpr_runtime.log', 'ice');
+        }
+
+        function toggleLogModal(show) {
+            const modal = document.getElementById('logModal');
+            if (show) {
+                let logContent = generateDiagnosticLog();
+                if (typeof AndroidBridge !== 'undefined' && AndroidBridge.readLog) {
+                    const realLog = AndroidBridge.readLog();
+                    if (realLog) {
+                        logContent = 'Runtime log path: /sdcard/Android/data/org.nx2a.bpr/files/log.txt\n\n' + logContent + '\n\n--- [RUNTIME LOG.TXT] ---\n' + realLog;
+                    }
+                }
+                document.getElementById('logModalContent').textContent = logContent;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function exportSingleHudButton(btnId, format) {
+            let found = null;
+            for (const cat of hudAtlasCategories) {
+                const match = cat.buttons.find(b => b.id === btnId);
+                if (match) { found = match; break; }
+            }
+            if (!found) return;
+
+            const svgCode = renderHudButtonSvg(found.icon, 128);
+            if (format === 'svg') {
+                const blob = new Blob([svgCode], { type: 'image/svg+xml;charset=utf-8' });
+                triggerDownload(blob, `bpr_hud_${found.id}.svg`);
+                showFacetedToast('SVG сохранён', `bpr_hud_${found.id}.svg`, 'ice');
+                return;
+            }
+
+            const svgBlob = new Blob([svgCode], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(svgBlob);
+            const img = new Image();
+            img.onload = () => {
+                const c = document.createElement('canvas');
+                c.width = 128;
+                c.height = 128;
+                c.getContext('2d').drawImage(img, 0, 0, 128, 128);
+                URL.revokeObjectURL(url);
+                c.toBlob(pngBlob => {
+                    if (pngBlob) {
+                        triggerDownload(pngBlob, `bpr_hud_${found.id}.png`);
+                        showFacetedToast('PNG сохранён', `${found.name} • 128×128`, 'boost');
+                    }
+                }, 'image/png');
+            };
+            img.src = url;
+        }
+
+        function exportFullAtlasPng() {
+            const allButtons = hudAtlasCategories.flatMap(c => c.buttons);
+            const cols = 8;
+            const cell = 128;
+            const rows = Math.ceil(allButtons.length / cols);
+            const width = cols * cell;
+            const height = rows * cell;
+
+            const nodes = allButtons.map((b, i) => {
+                const col = i % cols;
+                const row = Math.floor(i / cols);
+                const x = col * cell + 16;
+                const y = row * cell + 16;
+                const inner = renderHudButtonSvg(b.icon, 96)
+                    .replace(/<svg[^>]*>/, '')
+                    .replace('</svg>', '');
+                return `<g transform="translate(${x}, ${y})">${inner}</g>`;
+            }).join('\n');
+
+            const sheetSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${nodes}</svg>`;
+            const blob = new Blob([sheetSvg], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.onload = () => {
+                const c = document.createElement('canvas');
+                c.width = width;
+                c.height = height;
+                c.getContext('2d').drawImage(img, 0, 0, width, height);
+                URL.revokeObjectURL(url);
+                c.toBlob(pngBlob => {
+                    if (pngBlob) {
+                        triggerDownload(pngBlob, `bpr_hud_atlas_${allButtons.length}.png`);
+                        showFacetedToast('Атлас PNG сохранён', `${allButtons.length} кнопок • ${width}×${height}`, 'confirm');
+                    }
+                }, 'image/png');
+            };
+            img.src = url;
+        }
+
+        function triggerDownload(blob, filename) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        }
+
+        // =========================================================================
+        // 12. ИНТЕРАКТИВНЫЕ ОБРАБОТЧИКИ НАВИГАЦИИ, НАСТРОЕК И DRAG & DROP
+        // =========================================================================
+        let launchTimers = [];
+        let activeDrag = null;
+        let navTransitionTimer = null;
+
+        function setViewMode(mode) {
+            if (state.viewMode === mode) return;
+            state.viewMode = mode;
+            state.animateScreen = true;
+            renderApp();
+            state.animateScreen = false;
+        }
+
+        function transitionToScreen(targetScreen) {
+            if (state.currentScreen === targetScreen) return;
+            if (navTransitionTimer) {
+                clearTimeout(navTransitionTimer);
+                navTransitionTimer = null;
+            }
+            const activeLayer = document.querySelector('#workspaceContainer .device-screen > .relative.z-10, #workspaceContainer .device-screen');
+            if (activeLayer) {
+                activeLayer.classList.add('bp-screen-exit');
+            }
+            navTransitionTimer = setTimeout(() => {
+                navTransitionTimer = null;
+                state.currentScreen = targetScreen;
+                state.animateScreen = true;
+                renderApp();
+                state.animateScreen = false;
+            }, 135);
+        }
+
+        function navigateTo(screen) {
+            if (state.viewMode === 'collage') {
+                state.currentScreen = screen;
+                const idxMap = { main: 0, controls: 1, graphics: 2, hud: 3 };
+                const frames = document.querySelectorAll('#workspaceContainer .device-frame');
+                const target = frames[idxMap[screen]];
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    target.style.boxShadow = '0 0 0 2px #00c2ff, 0 28px 70px -14px rgba(0,0,0,0.88)';
+                    setTimeout(() => { target.style.boxShadow = ''; }, 900);
+                }
+                return;
+            }
+            transitionToScreen(screen);
+        }
+
+        function openSingleFromCollage(screen) {
+            state.currentScreen = screen;
+            state.viewMode = 'single';
+            state.animateScreen = true;
+            renderApp();
+            state.animateScreen = false;
+        }
+
+        function startGameLaunch() {
+            syncToAndroid();
+            if (typeof AndroidBridge !== 'undefined' && AndroidBridge.launchGame) {
+                const res = AndroidBridge.launchGame(buildEnvText(), buildSettingsText(), buildUiJson());
+                if (res !== 'ok') {
+                    showFacetedToast('Error', res.replace('err:', ''), 'boost');
+                }
+                return;
+            }
+            launchTimers.forEach(t => clearTimeout(t));
+            launchTimers = [];
+            state.isLaunching = true;
+            state.launchPercent = 20;
+            state.launchStage = t('launchStep1');
+            renderApp();
+
+            const steps = [
+                { delay: 400,  pct: 55, text: t('launchStep2').replace('{res}', state.graphics.resolution) },
+                { delay: 850,  pct: 85, text: t('launchStep3') },
+                { delay: 1300, pct: 100, text: t('launchStep4') }
+            ];
+
+            steps.forEach(s => {
+                launchTimers.push(setTimeout(() => {
+                    if (!state.isLaunching) return;
+                    state.launchPercent = s.pct;
+                    state.launchStage = s.text;
+                    renderApp();
+                }, s.delay));
+            });
+
+            launchTimers.push(setTimeout(() => {
+                if (!state.isLaunching) return;
+                showFacetedToast(t('toastVulkanReady'), getTelemetrySummary(), 'boost');
+            }, 1600));
+        }
+
+        function cancelLaunch() {
+            launchTimers.forEach(t => clearTimeout(t));
+            launchTimers = [];
+            state.isLaunching = false;
+            renderApp();
+        }
+
+        function loadBackgroundFromFile(file, sourceLabel = '') {
+            if (!file || !file.type || !file.type.startsWith('image/')) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                state.customBgUrl = e.target.result;
+                document.getElementById('btnResetCustomBg').classList.remove('hidden');
+                renderApp();
+                showFacetedToast('Фон обновлён', sourceLabel || file.name || 'Изображение', 'ice');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleCustomBgUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            loadBackgroundFromFile(file, file.name);
+        }
+
+        function resetCustomBg() {
+            state.customBgUrl = null;
+            document.getElementById('bgUploadInput').value = '';
+            document.getElementById('btnResetCustomBg').classList.add('hidden');
+            renderApp();
+            showFacetedToast('Фон сброшен', 'Стандартный фон Paradise City', 'ice');
+        }
+
+        window.addEventListener('paste', event => {
+            const items = event.clipboardData && event.clipboardData.items;
+            if (!items) return;
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type.startsWith('image/')) {
+                    const file = items[i].getAsFile();
+                    if (file) {
+                        event.preventDefault();
+                        loadBackgroundFromFile(file, 'Вставлено из буфера (Ctrl+V)');
+                        break;
+                    }
+                }
+            }
+        });
+
+        let dragCounter = 0;
+        window.addEventListener('dragenter', event => {
+            if (event.dataTransfer && Array.from(event.dataTransfer.types).includes('Files')) {
+                dragCounter++;
+                const overlay = document.getElementById('globalDropOverlay');
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+            }
+        });
+
+        window.addEventListener('dragover', event => {
+            if (event.dataTransfer && Array.from(event.dataTransfer.types).includes('Files')) {
+                event.preventDefault();
+            }
+        });
+
+        window.addEventListener('dragleave', () => {
+            dragCounter = Math.max(0, dragCounter - 1);
+            if (dragCounter === 0) {
+                const overlay = document.getElementById('globalDropOverlay');
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }
+        });
+
+        window.addEventListener('drop', event => {
+            dragCounter = 0;
+            const overlay = document.getElementById('globalDropOverlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+
+            const files = event.dataTransfer && event.dataTransfer.files;
+            if (files && files.length > 0) {
+                const imgFile = Array.from(files).find(f => f.type.startsWith('image/'));
+                if (imgFile) {
+                    event.preventDefault();
+                    loadBackgroundFromFile(imgFile, imgFile.name);
+                }
+            }
+        });
+
+        function updateSliderLive(key, rawVal) {
+            const val = Number(rawVal);
+            if (key === 'deadzone') {
+                state.controls.deadzone = val;
+                document.querySelectorAll('[data-val-deadzone]').forEach(el => el.textContent = `${val}%`);
+            } else if (key === 'sensitivity') {
+                state.controls.sensitivity = val;
+                document.querySelectorAll('[data-val-sensitivity]').forEach(el => el.textContent = `${val}%`);
+            } else if (key === 'hudOpacity') {
+                state.controls.hudOpacity = val;
+                document.querySelectorAll('[data-val-hudOpacity]').forEach(el => el.textContent = `${val}%`);
+                document.querySelectorAll('.hud-node').forEach(node => {
+                    node.style.opacity = Math.max(0.2, val / 100);
+                });
+            } else if (key === 'hudSize') {
+                state.controls.hudSize = val;
+                document.querySelectorAll('[data-val-hudSize]').forEach(el => el.textContent = `${val}%`);
+                refreshAllHudNodeSizes();
+            } else if (key === 'fsrSharpness') {
+                state.graphics.fsrSharpness = val;
+                document.querySelectorAll('[data-val-fsrSharpness]').forEach(el => el.textContent = (val / 100).toFixed(1));
+            }
+        }
+
+        function refreshAllHudNodeSizes() {
+            const maps = [state.controls.raceLayout, state.controls.menuLayout];
+            maps.forEach(mapObj => {
+                Object.values(mapObj).forEach(btn => {
+                    const px = computeHudNodePx(btn);
+                    document.querySelectorAll(`[data-hud-node="${btn.id}"]`).forEach(node => {
+                        node.style.width = `${px}px`;
+                        node.style.height = `${px}px`;
+                    });
+                });
+            });
+        }
+
+        function updateSingleHudScale(rawVal) {
+            const pct = Number(rawVal);
+            const mapObj = getActiveHudMap();
+            const btn = mapObj[state.selectedHudId];
+            if (!btn) return;
+            btn.scale = pct / 100;
+            document.querySelectorAll('[data-hud-active-pct]').forEach(el => el.textContent = `${pct}%`);
+            document.querySelectorAll('[data-hud-coords]').forEach(el => {
+                el.textContent = `${getHudNodeLabel(btn)} • X:${btn.x}% Y:${btn.y}% • ${pct}%`;
+            });
+            const px = computeHudNodePx(btn);
+            document.querySelectorAll(`[data-hud-node="${btn.id}"]`).forEach(node => {
+                node.style.width = `${px}px`;
+                node.style.height = `${px}px`;
+            });
+        }
+
+        // Сеттеры вкладки УПРАВЛЕНИЕ
+        function setControlDevice(v) { state.controls.device = v; renderApp(); }
+        function setControlSteering(v) { state.controls.steering = v; renderApp(); }
+        function setControlAutoGas(v) { state.controls.autoGas = (v === 'on'); renderApp(); }
+        function setControlVibration(v) { state.controls.vibration = (v === 'on'); renderApp(); }
+
+        // Сеттеры вкладки ГРАФИКА
+        function setGfxGmem(v) { state.graphics.gmem = (v === 'on'); state.graphics.autoProfile = false; renderApp(); }
+        function setGfxResolution(v) { state.graphics.resolution = v; renderApp(); }
+        function setGfxFsr(v) { state.graphics.fsr = v; renderApp(); }
+        function setGfxFps(v) { state.graphics.fpsLimit = v; renderApp(); }
+        function setGfxShadows(v) { state.graphics.shadows = v; renderApp(); }
+        function setGfxAniso(v) { state.graphics.anisotropic = v; renderApp(); }
+        function setGfxAA(v) { state.graphics.aa = v; renderApp(); }
+        function setGfxReflections(v) { state.graphics.reflections = v; renderApp(); }
+        function setGfxDistance(v) { state.graphics.drawDistance = v; renderApp(); }
+        function setGfxVulkan(v) { state.graphics.autoProfile = false; state.graphics.vulkanDriver = v; renderApp(); }
+        function setGfxShaderCache(v) { state.graphics.shaderCache = (v === 'on'); renderApp(); }
+        function setGfxDmVkNocull(v) { state.graphics.dmVkNocull = (v === 'on'); renderApp(); }
+        function setGfxFg(v) { state.graphics.fg = v; renderApp(); }
+        function setGfxFgMode(v) { state.graphics.fgMode = v; renderApp(); }
+        function setGfxFgTier(v) { state.graphics.fgTier = v; renderApp(); }
+
+        // Редактор HUD
+        function setHudPreset(preset) {
+            state.hudPreset = preset;
+            state.selectedHudId = preset === 'menu' ? 'actA' : 'gas';
+            renderApp();
+        }
+
+        function resetHudLayout() {
+            if (state.hudPreset === 'menu') {
+                state.controls.menuLayout = JSON.parse(JSON.stringify(defaultJunkyardMenuLayout));
+            } else {
+                state.controls.raceLayout = JSON.parse(JSON.stringify(defaultRaceLayout));
+            }
+            renderApp();
+            showFacetedToast(t('toastLayoutReset'), t('toastLayoutResetSub'), 'ice');
+        }
+
+        function toggleAtlasDrawer(force) {
+            state.showAtlasDrawer = typeof force === 'boolean' ? force : !state.showAtlasDrawer;
+            renderApp();
+        }
+
+        function startHudDrag(event, btnId) {
+            if (event.cancelable) event.preventDefault();
+            const zone = event.currentTarget.closest('.hud-dropzone');
+            if (!zone) return;
+            const rect = zone.getBoundingClientRect();
+            state.selectedHudId = btnId;
+            activeDrag = { btnId, rect };
+            const mapObj = getActiveHudMap();
+            const btn = mapObj[btnId];
+            if (btn) {
+                document.querySelectorAll('[data-hud-coords]').forEach(el => {
+                    el.textContent = `${getHudNodeLabel(btn)} • X:${btn.x}% Y:${btn.y}%`;
+                });
+            }
+        }
+
+        function handleHudDragMove(event) {
+            if (!activeDrag) return;
+            if (event.cancelable) event.preventDefault();
+            const cx = event.touches ? event.touches[0].clientX : event.clientX;
+            const cy = event.touches ? event.touches[0].clientY : event.clientY;
+            const { btnId, rect } = activeDrag;
+
+            let x = Math.round(((cx - rect.left) / rect.width) * 100);
+            let y = Math.round(((cy - rect.top) / rect.height) * 100);
+            x = Math.max(6, Math.min(94, x));
+            y = Math.max(12, Math.min(86, y));
+
+            const mapObj = getActiveHudMap();
+            const btn = mapObj[btnId];
+            if (btn) {
+                btn.x = x;
+                btn.y = y;
+                document.querySelectorAll(`[data-hud-node="${btnId}"]`).forEach(el => {
+                    el.style.left = `${x}%`;
+                    el.style.top = `${y}%`;
+                });
+                document.querySelectorAll('[data-hud-coords]').forEach(el => {
+                    const pct = Math.round((btn.scale || 1) * 100);
+                    el.textContent = `${getHudNodeLabel(btn)} • X:${x}% Y:${y}% • ${pct}%`;
+                });
+            }
+        }
+
+        function stopHudDrag() {
+            if (activeDrag) {
+                activeDrag = null;
+                renderApp();
+            }
+        }
+
+        window.addEventListener('mousemove', handleHudDragMove);
+        window.addEventListener('touchmove', handleHudDragMove, { passive: false });
+        window.addEventListener('mouseup', stopHudDrag);
+        window.addEventListener('touchend', stopHudDrag);
+        window.addEventListener('touchcancel', stopHudDrag);
+        window.addEventListener('resize', refreshAllHudNodeSizes);
+
+        window.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                if (state.isLaunching) cancelLaunch();
+                if (state.showAtlasDrawer) toggleAtlasDrawer(false);
+                toggleLogModal(false);
+            }
+        });
+
+        // Тактильный spring-отклик при касании пальцем на мобильных устройствах (Android / iOS)
+        document.addEventListener('touchstart', e => {
+            const btn = e.target.closest('button, a, .bp-telemetry-pill');
+            if (btn) {
+                btn.classList.add('is-touching');
+                if (navigator.vibrate) {
+                    try { navigator.vibrate(8); } catch (_) {}
+                }
+            }
+        }, { passive: true });
+
+        ['touchend', 'touchcancel'].forEach(evt => {
+            document.addEventListener(evt, () => {
+                document.querySelectorAll('.is-touching').forEach(el => el.classList.remove('is-touching'));
+            }, { passive: true });
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromAndroid();
+            state.animateScreen = false;
+            renderApp();
+            state.animateScreen = false;
+        });
+    </script>
+</body>
+</html>

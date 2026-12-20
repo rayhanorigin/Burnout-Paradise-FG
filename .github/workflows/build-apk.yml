@@ -1,0 +1,192 @@
+# Builds the Vulkan host library (with ZeroFG frame generation) and the launcher APK.
+#
+# The base APK (BurnoutParadiseRemastered.apk) is not in this repository. Supply it in one of these ways:
+#   1. Upload it as a GitHub Release asset on this repository named BurnoutParadiseRemastered.apk.
+#   2. Set a repository variable (or secret) BASE_APK_URL to a direct download URL.
+#   3. Run the workflow manually and pass base_apk_url.
+# Without the base APK the host library is still built and uploaded; the APK step is skipped with a warning.
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      base_apk_url:
+        description: "Optional direct URL of BurnoutParadiseRemastered.apk (base APK)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  GAME_ID: 0100DBF01000A000
+
+jobs:
+  host:
+    name: Build libdmhost.so
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache Android NDK r27c
+        id: ndk-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/android-ndk-r27c
+          key: android-ndk-r27c-linux-x86_64
+
+      - name: Download Android NDK r27c
+        if: steps.ndk-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/android-ndk-r27c-linux.zip" \
+            https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
+          unzip -q "$RUNNER_TEMP/android-ndk-r27c-linux.zip" -d "$HOME"
+          rm "$RUNNER_TEMP/android-ndk-r27c-linux.zip"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Build host library (Vulkan + ZeroFG)
+        run: |
+          python3 nx2android/nxnative/dm/android/build.py \
+            --game "$GAME_ID" \
+            --ndk "$HOME/android-ndk-r27c" \
+            --out "$RUNNER_TEMP/host" \
+            --lib --release \
+            --jobs "$(nproc)"
+          ls -lh "$RUNNER_TEMP/host/libdmhost.so"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: libdmhost
+          path: ${{ runner.temp }}/host/libdmhost.so
+          if-no-files-found: error
+
+  apk:
+    name: Build launcher APK
+    needs: host
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: libdmhost
+          path: ${{ runner.temp }}/host
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install Python dependencies
+        run: python3 -m pip install --disable-pip-version-check pillow
+
+      - name: Install Android 36 platform (android.jar)
+        id: sdk
+        run: |
+          mkdir -p "$RUNNER_TEMP/android-sdk/platforms"
+          curl -fsSL -o "$RUNNER_TEMP/platform-36_r02.zip" \
+            https://dl.google.com/android/repository/platform-36_r02.zip
+          echo "2c1a80dd4d9f7d0e6dd336ec603d9b5c55a6f576  $RUNNER_TEMP/platform-36_r02.zip" | sha1sum -c -
+          unzip -q "$RUNNER_TEMP/platform-36_r02.zip" -d "$RUNNER_TEMP/android-sdk/platforms"
+          rm "$RUNNER_TEMP/platform-36_r02.zip"
+          test -f "$RUNNER_TEMP/android-sdk/platforms/android-36/android.jar"
+          echo "jar=$RUNNER_TEMP/android-sdk/platforms/android-36/android.jar" >> "$GITHUB_OUTPUT"
+
+      - name: Install r8.jar
+        run: |
+          mkdir -p launcher/tools
+          curl -fsSL -o launcher/tools/r8.jar \
+            https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.6.3/r8-9.6.3.jar
+
+      - name: Check launcher Java and dex
+        env:
+          ANDROID_JAR: ${{ steps.sdk.outputs.jar }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/launcher-classes" "$RUNNER_TEMP/launcher-dex"
+          javac --release 11 -cp "$ANDROID_JAR" -d "$RUNNER_TEMP/launcher-classes" \
+            $(find launcher/src -name '*.java')
+          java -cp launcher/tools/r8.jar com.android.tools.r8.D8 \
+            --min-api 29 --lib "$ANDROID_JAR" --output "$RUNNER_TEMP/launcher-dex" \
+            $(find "$RUNNER_TEMP/launcher-classes" -name '*.class')
+          ls -lh "$RUNNER_TEMP/launcher-dex/classes.dex"
+
+      - name: Resolve base APK
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_URL: ${{ inputs.base_apk_url }}
+          VAR_URL: ${{ vars.BASE_APK_URL }}
+          SECRET_URL: ${{ secrets.BASE_APK_URL }}
+        run: |
+          set -euo pipefail
+          DEST="burnout/BurnoutParadiseRemastered.apk"
+          if [ -f "$DEST" ]; then
+            echo "Using repo file $DEST"
+            echo "have=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir -p burnout
+          URL="${INPUT_URL:-${VAR_URL:-${SECRET_URL:-}}}"
+          if [ -n "$URL" ]; then
+            echo "Downloading base APK from configured URL"
+            curl -fL --retry 3 --retry-delay 2 -o "$DEST" "$URL"
+            echo "have=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ASSET_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            --jq '.[].assets[] | select(.name == "BurnoutParadiseRemastered.apk") | .id' 2>/dev/null | head -n 1 || true)
+          if [ -n "$ASSET_ID" ]; then
+            echo "Downloading base APK from release asset $ASSET_ID"
+            gh api -H "Accept: application/octet-stream" \
+              "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" > "$DEST"
+            echo "have=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "have=0" >> "$GITHUB_OUTPUT"
+          echo "::warning title=Base APK not found::Upload BurnoutParadiseRemastered.apk as a GitHub Release asset, set BASE_APK_URL, or pass base_apk_url when running the workflow. The host library was built; the APK step is skipped."
+
+      - name: Restore signing key (optional)
+        if: steps.base.outputs.have == '1'
+        env:
+          SIGNING_KEY_JSON: ${{ secrets.SIGNING_KEY_JSON }}
+        run: |
+          if [ -n "$SIGNING_KEY_JSON" ]; then
+            printf '%s' "$SIGNING_KEY_JSON" > launcher/unified-signing-key.json
+          fi
+
+      - name: Build APK
+        if: steps.base.outputs.have == '1'
+        env:
+          ANDROID_JAR: ${{ steps.sdk.outputs.jar }}
+          DMHOST_SO: ${{ runner.temp }}/host/libdmhost.so
+          BASE_APK: ${{ github.workspace }}/burnout/BurnoutParadiseRemastered.apk
+          OUT_APK: ${{ github.workspace }}/burnout/BPR_Unified.apk
+        run: python3 launcher/build_launcher.py
+
+      - uses: actions/upload-artifact@v7
+        if: steps.base.outputs.have == '1'
+        with:
+          name: BPR_Unified
+          path: burnout/BPR_Unified.apk
+          if-no-files-found: error
+
+      - name: Warn when APK was skipped
+        if: steps.base.outputs.have != '1'
+        run: |
+          {
+            echo "### APK build skipped: base APK not found"
+            echo ""
+            echo "Add \`BurnoutParadiseRemastered.apk\` as a GitHub Release asset on this repository,"
+            echo "set a repository variable/secret \`BASE_APK_URL\`, or run the workflow with \`base_apk_url\`."
+            echo "The built \`libdmhost.so\` is available as the \`libdmhost\` artifact."
+          } >> "$GITHUB_STEP_SUMMARY"
