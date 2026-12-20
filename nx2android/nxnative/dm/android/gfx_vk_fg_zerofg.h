@@ -50,6 +50,12 @@ typedef struct {
     uint64_t sequence;
 } fg_z_img;
 
+// The C host glue (gfx_vk_fg.c) calls these entry points with C linkage; without this guard the
+// C++ bridge would export mangled names and libdmhost.so would carry undefined fg_z_* symbols.
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 // Returns an opaque zerofg::Interpolator* (NULL on failure; *status receives zerofg::Status, 0 = success).
 void *fg_z_create(const fg_z_create_t *info, int *status);
 int fg_z_resize(void *h, uint32_t width, uint32_t height, uint32_t in_format, uint32_t out_format);
@@ -57,3 +63,7 @@ int fg_z_resize(void *h, uint32_t width, uint32_t height, uint32_t in_format, ui
 int fg_z_interpolate(void *h, VkCommandBuffer cb, uint32_t context, const fg_z_img *previous, const fg_z_img *current, float phase,
                      const fg_z_img *output);
 void fg_z_destroy(void *h);
+
+#ifdef __cplusplus
+}
+#endif
