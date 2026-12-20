@@ -20,16 +20,15 @@ A fork of [nx2android](https://github.com/shirai91/nx2android) (MIT License) wit
 - **Verified Performance:** **60 FPS** at `720p` max settings on **Snapdragon 870 (Adreno 650)** with clean audio (no crackling).
 
 ### Installation (Prebuilt APK from Releases)
-1. Download `BPR_v2.0.0_full.apk` from **Releases** (`v2.0.0`) — or `BPR_v2.0.0_patch.apk` if updating an existing installation.
+1. Download `BPR_v2.0.2_ZeroFG.apk` from **Releases** on this repository (`v2.0.2-zerofg`).
+   - If you already have the upstream `org.nx2a.bpr` port installed, uninstall it first: this build uses its own signing key, so Android will reject it as an in-place update.
 2. Extract `RomFS` from your `.nsp` dump and copy it to your device at:
    `/sdcard/Games/BPR/RomFS`
 3. Install the APK, grant storage permission, and launch the game from the launcher.
 
-### What's New in `v2.0.0`
-- **Unified Native Core & Performance:** Rebuilt on the optimized NFSHPR v2.1.0 native base (`DM_VK_BDA=1`, `DM_VK_RP=1`, zero-copy buffers & UBOs, `DM_VK_INFLIGHT=2`, `376/376` baked de-Maxwellized SPIR-V shaders, native `20:9` aspect ratio patches). Clean audio (no crackling) and **60 FPS** at `720p` max settings on Snapdragon 870.
-- **UI & Texture Fix:** Fixed uncompressed 2D UI texture uploads from CPU pools (`cpu_content_tex`) and bindless texture cache invalidation so title backgrounds, `MAIN MENU` panels, and button prompts render properly.
-- **Adaptive Touch Controls:** Automatic HUD switching driven by game FSM state (`BrnGame` / `UiMgr`), hiding touch buttons during intro, menus, and loading screens and enabling driving controls in-game.
-- **Launcher & Diagnostics:** Fast launcher with in-app update checker, extended FPS overlay (CPU/GPU ms), Feedback links (GitHub + Telegram), and **Extra Logs** diagnostic mode.
+### What's New in `v2.0.2-zerofg`
+- **ZeroFG 1.2.2 frame generation:** configurable in the launcher's **Graphics** tab (Off / 2x / 3x / 4x / Auto).
+- **Upstream v2.0.2 base:** based on the public upstream `v2.0.2` native port (save-mirroring, texture/memory-lifetime and stability fixes).
 
 ### Frame Generation (ZeroFG)
 - Optional **ZeroFG 1.2.2** frame generation in the Vulkan backend, configured in the launcher's **Graphics** tab: preset **Off** (default) / **2x** / **3x** / **4x** / **Auto**, engine **Balanced** (`ReallyZero`) or **Quality** (`Zero`), and cost tier **Low** / **Medium** / **High**.
@@ -38,8 +37,8 @@ A fork of [nx2android](https://github.com/shirai91/nx2android) (MIT License) wit
 
 ### Building the APK (GitHub Actions)
 - The workflow `.github/workflows/build-apk.yml` builds the Vulkan host library (`libdmhost.so`, with ZeroFG) using Android NDK r27c and assembles the launcher APK. Each run uploads the `libdmhost` and `BPR_Unified` artifacts.
-- The base APK `BurnoutParadiseRemastered.apk` is not committed. Upload it once as a **GitHub Release asset** on the repository (asset name `BurnoutParadiseRemastered.apk`), or set a repository variable/secret `BASE_APK_URL` to a direct download URL, or pass `base_apk_url` when running the workflow manually. Without it, the host library is still built and the APK step is skipped with a warning.
-- An optional `SIGNING_KEY_JSON` secret (the contents of `launcher/unified-signing-key.json`) keeps the APK signing key stable between builds.
+- The base APK `BurnoutParadiseRemastered.apk` is not committed. The workflow currently downloads the public upstream base APK (`BPR_v2.0.2_full.apk`) via the repository variable `BASE_APK_URL`. To use a different base APK, override that variable/secret, pass `base_apk_url` when running the workflow manually, or publish a release asset named `BurnoutParadiseRemastered.apk` on this repository. Without a reachable base APK, the host library is still built and the APK step is skipped with a warning.
+- The workflow signs with the key stored in the `SIGNING_KEY_JSON` repository secret, so every CI-built APK has the same signature and can update earlier builds.
 
 ### Hardware Auto-Detection
 - **Snapdragon (Adreno 6xx/7xx):** Turnip (`libvulkan_freedreno.so` / `libvulkan.purple.so`), `GMEM ON`.
@@ -80,16 +79,15 @@ When reporting bugs via GitHub Issues or Telegram, please include your **phone m
 - **Проверено на практике:** на **Snapdragon 870 (Adreno 650)** в `720p` на максимальных настройках стабильные **60 FPS**, звук чистый без хрипов.
 
 ### Установка (готовый APK из Releases)
-1. Скачайте `BPR_v2.0.0_full.apk` из раздела **Releases** (`v2.0.0`) — или `BPR_v2.0.0_patch.apk`, если обновляетесь поверх уже установленной версии.
+1. Скачайте `BPR_v2.0.2_ZeroFG.apk` в разделе **Releases** этого репозитория (`v2.0.2-zerofg`).
+   - Если у вас уже установлен оригинальный порт `org.nx2a.bpr`, сначала удалите его: эта сборка подписана собственным ключом, поэтому Android не установит её поверх старой версии.
 2. Извлеките `RomFS` из вашего `.nsp` и поместите на устройство по пути:
    `/sdcard/Games/BPR/RomFS`
 3. Установите APK, выдайте доступ к хранилищу и запустите игру через лаунчер.
 
-### Что нового в `v2.0.0`
-- **Единая нативная база и производительность:** порт пересобран на базе оптимизаций NFSHPR v2.1.0 (`DM_VK_BDA=1`, `DM_VK_RP=1`, zero-copy буферы и UBO, `DM_VK_INFLIGHT=2`, `376/376` запечённых де-максвеллизированных шейдеров, нативные патчи `20:9`). Звук не хрипит, на Snapdragon 870 в `720p` на максималках **60 FPS**.
-- **Исправление текстур и меню:** починена загрузка несжатых 2D-текстур из CPU-пула (`cpu_content_tex`) и обновление кэша bindless-текстур — фоны, элементы `MAIN MENU` и иконки кнопок отображаются корректно.
-- **Адаптивное сенсорное управление:** переключение HUD по состоянию игровых FSM (`BrnGame` / `UiMgr`) — кнопки скрываются на заставках/меню/загрузке и появляются в самой игре.
-- **Лаунчер и диагностика:** быстрый лаунчер с проверкой обновлений при запуске, расширенный счётчик FPS (CPU/GPU ms), кнопка «Обратная связь» (GitHub + Telegram) и режим **Extra Logs**.
+### Что нового в `v2.0.2-zerofg`
+- **Генерация кадров ZeroFG 1.2.2:** настраивается во вкладке **Графика** лаунчера (Выкл / 2x / 3x / 4x / Авто).
+- **База upstream v2.0.2:** основано на публичной версии нативного порта `v2.0.2` (зеркалирование сохранений, исправления времени жизни текстур/памяти и стабильности).
 
 ### Генерация кадров (ZeroFG)
 - Опциональная генерация кадров **ZeroFG 1.2.2** в Vulkan-бэкенде, настраивается во вкладке **Графика** лаунчера: пресет **Выкл** (по умолчанию) / **2x** / **3x** / **4x** / **Авто**, движок **Баланс** (`ReallyZero`) или **Качество** (`Zero`) и уровень нагрузки **Низкий** / **Средний** / **Высокий**.
@@ -98,8 +96,8 @@ When reporting bugs via GitHub Issues or Telegram, please include your **phone m
 
 ### Сборка APK (GitHub Actions)
 - Workflow `.github/workflows/build-apk.yml` собирает Vulkan-хост (`libdmhost.so`, с ZeroFG) через Android NDK r27c и упаковывает APK лаунчера. Каждый запуск прикрепляет артефакты `libdmhost` и `BPR_Unified`.
-- Базовый APK `BurnoutParadiseRemastered.apk` не хранится в репозитории. Загрузите его один раз как **ассет GitHub Release** (имя `BurnoutParadiseRemastered.apk`), либо задайте переменную/секрет репозитория `BASE_APK_URL` с прямой ссылкой, либо укажите `base_apk_url` при ручном запуске workflow. Без него всё равно собирается `libdmhost.so`, а шаг сборки APK пропускается с предупреждением.
-- Необязательный секрет `SIGNING_KEY_JSON` (содержимое `launcher/unified-signing-key.json`) сохраняет ключ подписи APK между сборками.
+- Базовый APK `BurnoutParadiseRemastered.apk` не хранится в репозитории. Сейчас workflow скачивает публичный upstream-APK (`BPR_v2.0.2_full.apk`) через переменную репозитория `BASE_APK_URL`. Чтобы взять другой базовый APK, переопределите эту переменную/секрет, укажите `base_apk_url` при ручном запуске или добавьте релизный ассет `BurnoutParadiseRemastered.apk` в этот репозиторий. Если базовый APK недоступен, всё равно собирается `libdmhost.so`, а шаг сборки APK пропускается с предупреждением.
+- Workflow подписывает APK ключом из секрета `SIGNING_KEY_JSON`, поэтому все CI-сборки имеют одинаковую подпись и могут обновлять друг друга.
 
 ### Автоопределение железа
 - **Snapdragon (Adreno 6xx/7xx):** Turnip (`libvulkan_freedreno.so` / `libvulkan.purple.so`), `GMEM ON`.
